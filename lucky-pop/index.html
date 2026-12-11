@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--silver:linear-gradient(110deg,#454754,#fff 6%,#8e92a5 10%,#3d404b 18%,#fdfaff 31%,#878898 47%,#eff4ff 56%,#696875 70%,#373443 81%,#eef2f8 92%,#515462);--gold:linear-gradient(#fffabe,#ed9f37 29%,#77300e 49%,#ffd06f 54%,#fff3b4 64%,#b1621f 90%,#fff8a3);--ring:conic-gradient(from 25deg,#424450,#d7dcf0 8%,#71717c 14%,#222331 22%,#777987 29%,#fff 39%,#888b96 47%,#f0f0ff 53%,#616577 62%,#282630 70%,#c4c6d4 81%,#fff 87%,#424450)}
-body{margin:0;min-height:100svh;display:grid;place-items:center;background:#080812;color:#fff;font:700 16px Arial,'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#080812;color:#fff;font:700 16px Arial,'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .back,.back:after,.back:before{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
 .back{background:radial-gradient(ellipse at 50% 28%,#6a193d 0%,transparent 65%),linear-gradient(#140b1a,#140d20 60%,#060610)}
 .back:before{content:'';inset:-40px;background:repeating-linear-gradient(90deg,transparent 0 55px,#ff266830 58px 64px,#080411 70px 145px,#5845ff33 150px 164px,transparent 170px 200px),repeating-linear-gradient(0deg,transparent 0 185px,#ffba453b 190px 197px,#060415 206px 228px,#ff166628 230px 248px);filter:blur(15px);transform:perspective(800px) rotateX(9deg)}
@@ -18,7 +18,7 @@ button{font:inherit;background:none;border:0;padding:0;color:inherit;cursor:poin
 button:focus-visible{outline:3px solid #75faff;outline-offset:3px}
 button:disabled{cursor:default}
 svg{display:block;width:100%;height:100%;overflow:visible}
-main{width:min(96vw,71.5svh,760px);container-type:inline-size;margin:auto}
+main{width:min(96vw,71.5vh,760px);width:min(96vw,71.5svh,760px);container-type:inline-size;margin:auto}
 nav,footer,.tools,#data,.tools button,.pack,.screen,.meters,.case,.deck,.status,.bay{display:flex;align-items:center}
 nav{margin:0 1cqw 1.55cqw;justify-content:space-between;height:6.6cqw;font-size:2.12cqw;color:#ede9f8}
 #data{gap:1.6cqw;letter-spacing:.05em}
@@ -56,8 +56,7 @@ header>svg{position:absolute;inset:0}
 .viewport:after{background:linear-gradient(#160b267d,transparent 16%,#ffffff16 25%,transparent 34% 76%,#1e11356b 100%);box-shadow:inset 0 .6cqw 1cqw #0007,inset 0 -.65cqw 1cqw #0005}
 .viewport:before{top:33.333%;bottom:33.333%;border-block:.23cqw solid #c6183566}
 #lines{position:absolute;inset:0;z-index:3;pointer-events:none}
-#lines line{stroke:#ff2c4a;stroke-width:1;filter:drop-shadow(0 0 1px #ff1736);animation:win .55s ease-in-out infinite alternate}
-@keyframes win{to{opacity:.25}}
+#lines line{stroke:#ff2c4a;filter:drop-shadow(0 0 1px #ff1736)}
 .marks{flex:1;position:relative;height:45.9cqw}
 .marks:last-child{transform:scaleX(-1)}
 .marks i{position:absolute;right:1.1cqw;width:3.75cqw;height:3.25cqw;transform:translateY(-50%);background:linear-gradient(white,var(--led) 38% 60%,#240518);clip-path:polygon(0 2%,100% 50%,0 98%);opacity:.8}
@@ -114,8 +113,9 @@ footer{font-size:1.9cqw;color:#cec8d9;gap:3cqw;height:6cqw;margin-top:.55cqw}
 kbd{font:inherit;font-size:1.8cqw;background:#292431;border:1px solid #554c60;box-shadow:0 2px #090611;border-radius:.63cqw;padding:.2cqw .85cqw;margin-right:.7cqw}
 dialog{width:min(92vw,460px);max-height:85svh;color:#fdfbf5;background:linear-gradient(125deg,#282231,#16131e);border:1px solid #7d6b76;padding:21px;border-radius:20px;box-shadow:0 27px 70px #000c;font-size:14px;line-height:1.72}
 dialog::backdrop{background:#080413bc;backdrop-filter:blur(6px)}
-dialog h2{margin:0 0 12px;font-size:20px;color:#ffe4a6}dialog p{font-weight:500;color:#e3dae5}dialog b{color:#ffe195}
-.close{float:right;border-radius:50%;background:#ffffff15;width:34px;height:34px;font:24px Arial}
+.dialogHead{position:sticky;z-index:1;top:-21px;margin:-21px -21px 12px;padding:14px 20px;display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;background:linear-gradient(110deg,#302839,#201c29);border-bottom:1px solid #ffffff1a}
+dialog h2{margin:0;font-size:20px;color:#ffe4a6}dialog p{font-weight:500;color:#e3dae5}dialog b{color:#ffe195}
+.close{border-radius:50%;background:#ffffff15;width:38px;height:38px;font:24px Arial}
 .table>div{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1c;padding:5px 0}
 .table span{display:flex;align-items:center}
 .table svg{width:42px;height:30px}
@@ -133,8 +133,80 @@ dialog h2{margin:0 0 12px;font-size:20px;color:#ffe4a6}dialog p{font-weight:500;
  #max{height:11.7cqw;top:1.65cqw}#lever{top:15.5cqw}
  footer{height:10cqw;font-size:3cqw} kbd{font-size:2.7cqw}
 }
-@media(max-height:500px) and (orientation:landscape){main{width:min(95vw,max(365px,71.5svh))}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* Feedback and one-handed play */
+.sym.hit{background:radial-gradient(ellipse,#fff 22%,#fff7ca 72%,#ffd160);box-shadow:inset 0 0 0 .6cqw #ffbb29,inset 0 0 2cqw #ffa617}
+.won .sym:not(.hit){background:#21153929}
+.won .sym:not(.hit) svg{opacity:.76}
+.won .hit svg{animation:pop .32s ease-out}
+@keyframes pop{50%{transform:scale(.91)}}
+#lines line{stroke-width:.85;animation:win .55s ease-in-out alternate 4;opacity:.48}
+@keyframes win{to{opacity:.05}}
+.status{position:relative;overflow:hidden}
+.status.inBonus{background:linear-gradient(90deg,#67195e var(--progress),#190c26 var(--progress));border-color:#d985fc}
+#quick{display:none;background:linear-gradient(#39293b,#211b29);box-shadow:inset 0 1px #ffffff2b,0 4px 7px #06040b77;border:1px solid #c98f59;border-radius:99px;height:100%;width:87%;font-size:clamp(13px,3.6cqw,17px);letter-spacing:.04em;color:#ffe6ad}
+#quick.next{background:linear-gradient(#18385f,#102741);border-color:#76ccff;color:#d3f0ff}
+#quick:disabled{opacity:.72}
+#quick:enabled:active{transform:translateY(2px)}
+#quick::before{content:'▶';margin-right:1em;font-size:.8em}
+#quick.next::before{content:'■'}
+#storageNote{margin:6px auto;font-size:12px;text-align:center;color:#ffd58f}
+nav button,.close{position:relative}
+nav button:before,.close:before{content:'';position:absolute;inset:-5px}
+dialog{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#73667b transparent}
+#trend{background:#16111d;border-radius:13px;padding:12px 14px;border:1px solid #574759;margin:10px 0}
+#trend div{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#trend b{font-size:18px;font-variant-numeric:tabular-nums}
+#trend svg{height:95px;margin:4px auto;overflow:hidden}
+#trend .scale{color:#bdb2c4;font-size:11px;font-weight:500}
+#trend p{font-size:13px;margin:8px 0 0}
+#numbers b,#history b{font-variant-numeric:tabular-nums}
+dialog h3{font-size:15px;margin:16px 0 4px;color:#ffe4a6}
+#stats .small{margin-top:12px}
+@media(pointer:coarse),(max-width:600px){
+ main{width:min(96vw,63svh,760px)}
+ footer{height:11.8cqw;margin-top:3cqw}
+ footer span{display:none}
+ #quick{display:block}
+ .tools{gap:2.4cqw}
+ #lever{transform:scale(1.08)}
+ .status{font-size:3.08cqw;height:7cqw}
+ .rail{height:74cqw}
+ .case{padding:1.15cqw 2.5cqw}
+ .meter{font-size:2cqw}
+}
+@media(max-height:540px) and (orientation:landscape){
+ main{position:relative;transform:translateX(-40%);width:min(53vw,96svh)}
+ nav,.deck,footer{position:absolute;left:104cqw;width:76cqw;margin:0}
+ nav{top:1cqw;display:grid;grid-template-rows:10cqw 10cqw;grid-template-columns:1fr;gap:2cqw;font-size:3.6cqw;height:auto}
+ #data{justify-content:space-between;gap:1cqw}
+ #data b{font-size:4cqw}
+ #data span{font-size:3.25cqw}
+ .tools{justify-content:center;gap:3cqw}
+ .tools button,.chart{height:9.3cqw;border-radius:6cqw}
+ .chart,#sound{width:9.3cqw}
+ #help{padding:0 4cqw;gap:1.3cqw}
+ #sound:after{content:'効果音'}
+ #sound{gap:1.3cqw;width:auto;padding:0 4cqw}
+ nav svg{width:5cqw;height:5cqw}
+ .deck{height:53cqw;top:27cqw;border:1cqw solid #918c9d;border-radius:4cqw;box-shadow:0 0 0 .5cqw #13111e,0 2cqw 4cqw #0008,inset 0 0 .7cqw #0a0810}
+ .deck:before,.deck:after{display:none}
+ .bay{position:absolute;bottom:6cqw;gap:4cqw}
+ .stop{width:19cqw;height:19cqw}
+ .stop b{font-size:3.4cqw}
+ #max{top:5cqw;left:6.5cqw;width:20cqw;height:15cqw}
+ #max b{font-size:4.3cqw}
+ #lever{top:6cqw;left:35cqw;transform:scale(1.52)}
+ .slot{top:4cqw;right:7cqw}
+ footer{top:84cqw;height:11.5cqw}
+ footer span{display:none}
+ #quick{display:block;width:100%}
+ .status{font-size:3.02cqw;height:7cqw}
+ .rail{height:74cqw}
+}
+@media(prefers-reduced-motion:reduce){
+ *{animation:none!important}
+ .reel.rotating{filter:blur(1.6cqw)}
+}
 </style>
 </head>
 <body>
@@ -297,7 +369,7 @@ dialog h2{margin:0 0 12px;font-size:20px;color:#ffe4a6}dialog p{font-weight:500;
       <div class="screen">
         <div class="marks"></div>
         <div class="viewport">
-          <div class="reel"></div><div class="reel"></div><div class="reel"></div>
+          <div class="reel" role="img"></div><div class="reel" role="img"></div><div class="reel" role="img"></div>
           <svg id="lines" viewBox="0 0 300 180" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
         <div class="marks"></div>
@@ -315,9 +387,9 @@ dialog h2{margin:0 0 12px;font-size:20px;color:#ffe4a6}dialog p{font-weight:500;
           </svg></div>
         </div>
         <div class="case">
-          <div class="meter">CREDIT<div class="readout" id="credit"></div></div>
-          <div class="meter">BET<div class="readout" id="bet"></div></div>
-          <div class="meter">PAYOUT<div class="readout" id="pay"></div></div>
+          <div class="meter">CREDIT<div class="readout" role="img" id="credit"></div></div>
+          <div class="meter">BET<div class="readout" role="img" id="bet"></div></div>
+          <div class="meter">PAYOUT<div class="readout" role="img" id="pay"></div></div>
         </div>
         <div class="speaker"></div>
       </div>
@@ -336,26 +408,29 @@ dialog h2{margin:0 0 12px;font-size:20px;color:#ffe4a6}dialog p{font-weight:500;
   </div>
 </div>
 </section>
-<footer><span><kbd>B</kbd>MAX BET</span><span><kbd>Space</kbd>スタート・順押し</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>停止</span></footer>
+<footer><button id="quick"></button><span><kbd>B</kbd>MAX BET</span><span><kbd>Space</kbd>スタート・順押し</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>停止</span></footer>
+<p id="storageNote" hidden>ブラウザの保存機能が無効です。今回の記録は保存されません。</p>
 </main>
-<dialog id="manual">
-  <button class="close" aria-label="閉じる">×</button>
-  <h2>遊び方</h2>
-  <p>① <b>MAX BET</b> で3枚投入し、左下の<b>黒いレバー</b>をタップするか、下へ引きます。レバーだけでも投入して回せます。</p>
+<dialog id="manual" aria-label="遊び方">
+  <div class="dialogHead"><button class="close" aria-label="閉じる">×</button>
+  <h2>遊び方</h2></div>
+  <p>① <b>MAX BET</b> で3枚投入し、<b>黒いレバー</b>をタップするか、下へ引きます。レバーだけでも投入して回せます。</p>
   <p>② 青く光った <b>STOP</b> を好きな順に押します。横3本と斜め2本の計5ラインが有効です。役はレバー操作時に抽選し、押したタイミングに応じて停止位置を自動調整します。</p>
   <p>③ 左の <b>LUCKY! ランプ</b>が光ればボーナス確定。次のゲームで自動的に図柄を引き込みます。揃えた後はレバーとSTOPでボーナスを消化します。</p>
+  <p class="small" id="quickHelp">筐体の下または横にある操作ボタンを繰り返しタップすると、スタートから左・中・右の停止まで片手で操作できます。</p>
   <button class="test" id="try">告知ランプを試す</button>
   <div class="table" id="prizes"></div>
   <p class="small">ボーナス中は投入不要で毎回15枚獲得。リプレイの次の1回も投入不要です。PCではスペースキーで投入から停止まで順に操作できます。</p>
   <p class="small">ゲーム専用のメダルです。残り3枚未満で投入時に500枚補充します。遊技データは端末のブラウザに保存されます。</p>
 </dialog>
-<dialog id="stats">
-  <button class="close" aria-label="閉じる">×</button>
-  <h2>遊技データ</h2>
+<dialog id="stats" aria-label="遊技データ">
+  <div class="dialogHead"><button class="close" aria-label="閉じる">×</button>
+  <h2>遊技データ</h2></div>
+  <div id="trend"></div>
   <div class="table" id="numbers"></div>
   <h3>直近のボーナス</h3>
   <div class="table" id="history"></div>
-  <p class="small">回転数にはボーナス消化中のゲームを含みません。合算は総回転数とボーナス回数から算出します。</p>
+  <p class="small">回転数にはボーナス消化中のゲームを含みません。差枚は記録開始からの払い出しと投入の差です。グラフにはボーナス中も含めて直近100回分を表示します。補充は差枚に含みません。</p>
   <button class="test" id="clear">データをリセット</button>
 </dialog>
 <script>
@@ -374,7 +449,7 @@ for(let i=1;i<=98;i++){
   dot.style.cssText='width:'+size+'px;height:'+size+'px;left:'+((i*151)%101)+'%;top:'+((i*i*17)%109)+'%;color:'+['#ff2976','#ff3750','#7943ff','#ffc778','#7950fa'][i%5]
   $('.back').append(dot)
 }
-if(matchMedia('(pointer:coarse)').matches)$('footer').textContent='左上のグラフから遊技データを確認できます'
+
 
 // Seven-segment displays.
 const seg=['M2 0H20L17 3H5Z','M21 1V16L19 17L18 15V4Z','M21 18V34L18 31V20L19 18Z','M20 35H2L5 32H17Z','M1 34V19L3 18L4 20V31Z','M1 1L4 4V15L3 17L1 16Z','M3 17.5L5 16H17L19 17.5L17 19H5Z']
@@ -391,15 +466,24 @@ function digits(id,value,length){
 let audio,master,sound=false
 function initAudio(){
   if(!sound)return
-  if(!audio){
-    const AC=window.AudioContext||window.webkitAudioContext
-    if(!AC)return
-    audio=new AC()
-    master=audio.createGain()
-    master.connect(audio.destination)
+  try{
+    if(!audio||audio.state==="closed"){
+      const AC=window.AudioContext||window.webkitAudioContext
+      if(!AC)throw Error('Web Audio unavailable')
+      audio=new AC()
+      master=audio.createGain()
+      master.connect(audio.destination)
+    }
+    master.gain.value=.48
+    audio.resume().catch(()=>{})
+  }catch{
+    sound=false
+    audio=master=null
+    $('#sound').setAttribute('aria-pressed','false')
+    $('#waves').setAttribute('d','M17 10l5 5m0-5-5 5')
+    $('#sound').disabled=true
+    $('#sound').setAttribute('aria-label','この環境では効果音を利用できません')
   }
-  master.gain.value=.48
-  audio.resume().catch(()=>{})
 }
 function note(freq,length=.12,delay=0,wave='sine',volume=.2,end=freq){
   if(!sound||!audio)return
@@ -457,15 +541,67 @@ for(let a=0;a<N;a++)for(let b=0;b<N;b++)for(let c=0;c<N;c++){
   pool[hit.role].push({pos,line:hit.line})
 }
 
-const initial=()=>({coins:500,bet:0,pay:0,count:0,big:0,reg:0,interval:0,log:[],pending:'',bonus:'',remain:0,replay:false,pos:[0,0,0]})
+const initial=()=>({coins:500,bet:0,pay:0,count:0,big:0,reg:0,interval:0,log:[],pending:'',bonus:'',remain:0,replay:false,pos:[0,0,0],round:null,last:'',trend:[0]})
 const saveKey='lucky-pop-machine-1'
-let state=initial()
-try{
-  const old=JSON.parse(localStorage.getItem(saveKey))
-  if(old && old.pos.length===3 && Number.isInteger(old.coins))state=old
-}catch{}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(state))}catch{}}
-let busy=false,stoppable=false,candidates,role,announcement,early,demoTimer,payoutTimer
+const natural=n=>Number.isSafeInteger(n)&&n>=0
+const indexOK=n=>natural(n)&&n<N
+const triple=(a,test)=>Array.isArray(a)&&a.length===3&&a.every(test)
+const bonusType=s=>s==='BIG'||s==='REG'
+const rounds=type=>type==='BIG'?12:5
+function compatible(r){
+  return pool[r.role].filter(c=>r.stops.every((v,i)=>v===null||c.pos[i]===v))
+}
+// Validate the snapshot before drawing from it. Legacy saves do not have
+// a per-spin checkpoint or a trend, so start their chart at zero.
+function readState(raw){
+  if(!raw)return initial()
+  try{
+    const s={...initial(),...JSON.parse(raw)}
+    if(!triple(s.pos,indexOK)||![s.coins,s.interval,s.count,s.big,s.reg,s.pay,s.remain].every(natural)||
+       ![0,3].includes(s.bet)||typeof s.replay!=='boolean'||
+       (s.bonus!==''&&!bonusType(s.bonus))||(s.pending!==''&&!bonusType(s.pending))||
+       (s.bonus?(!s.remain||s.remain>rounds(s.bonus)||s.pending||s.bet||s.replay):s.remain!==0)||
+       (s.replay&&(s.bet||s.pending)))return initial()
+    s.log=Array.isArray(s.log)?s.log.filter(x=>x&&bonusType(x.type)&&natural(x.games)).slice(0,10):[]
+    if(!Array.isArray(s.trend)||!s.trend.length||!s.trend.every(Number.isSafeInteger))s.trend=[0]
+    s.trend=s.trend.slice(-101)
+    const r=s.round
+    if(r&&(!Object.hasOwn(pool,r.role)||!triple(r.stops,x=>x===null||indexOK(x))||
+       !['','BIG','REG'].includes(r.announcement)||typeof r.early!=='boolean'||
+       !compatible(r).length||(!s.bet&&!s.replay&&!s.bonus)||
+       (s.bonus?r.role!=='S':s.pending?r.role!==s.pending:bonusType(r.role))))s.round=null
+    return s
+  }catch{return initial()}
+}
+let stored=null,localOnly=false
+function offline(){
+  localOnly=true
+  $('#storageNote').hidden=false
+}
+try{stored=localStorage.getItem(saveKey)}catch{offline()}
+let state=readState(stored)
+function save(){
+  if(localOnly)return
+  try{
+    stored=JSON.stringify(state)
+    localStorage.setItem(saveKey,stored)
+  }catch{offline()}
+}
+function sync(){
+  if(localOnly)return false
+  let raw
+  try{raw=localStorage.getItem(saveKey)}catch{offline();return false}
+  if(stored===raw)return false
+  stored=raw
+  state=readState(raw)
+  restore()
+  return true
+}
+window.addEventListener('storage',e=>{if(e.key===saveKey||!e.key)sync()})
+window.addEventListener('pageshow',sync)
+let busy=false,stoppable=false,candidates,role,announcement,early,demoTimer,payoutTimer,frame,startTimer
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const quick=$('#quick')
 const tracks=reels.map((reel,i)=>{
   reel.innerHTML='<div class="strip">'+[...strips[i],...strips[i].slice(0,3)].map(s=>'<div class="sym">'+icon(s)+'</div>').join('')+'</div>'
   return {el:reel.firstElementChild,pos:state.pos[i],moving:false,stop:null}
@@ -493,12 +629,22 @@ function update(){
   machine.classList.toggle('bonus',!!state.bonus||!!state.pending||!!(busy&&early))
   light(!!state.pending||!!state.bonus||!!(busy&&early))
   buttons.forEach((button,i)=>button.disabled=!stoppable||!tracks[i].moving||!!tracks[i].stop)
+  const next=buttons.findIndex(b=>!b.disabled)
+  quick.disabled=busy&&next===-1
+  quick.classList.toggle('next',busy)
+  quick.textContent=busy?(next===-1?'回転中…':['左','中','右'][next]+'リールを停止'):
+    state.bonus?'ボーナスを回す　残り '+state.remain+' G':state.replay?'リプレイ　もう一度回す':
+    state.bet?'スタート':'3枚でスタート'
+  message.classList.toggle('inBonus',!!state.bonus)
+  if(state.bonus)message.style.setProperty('--progress',(1-state.remain/rounds(state.bonus))*100+'%')
+  if(stats.open)showData()
+  if(manual.open)updateHelp()
 }
 function promptText(){
-  if(state.bonus)return state.bonus+'　残り '+state.remain+' G　・　レバーでスタート'
-  if(state.pending)return 'LUCKY!　ボーナス確定　・　次の回転で揃えよう！'
+  if(state.bonus)return state.bonus+'　獲得 '+(rounds(state.bonus)-state.remain)*15+' 枚　・　残り '+state.remain+' G'
+  if(state.pending)return 'LUCKY!　ボーナス確定　・　レバーでスタート'
   if(state.replay)return 'REPLAY　・　レバーで再遊技'
-  if(state.bet)return '左下のレバーを押してスタート'
+  if(state.bet)return '黒いレバーを押してスタート'
   return 'MAX BET で3枚投入　または　レバーでスタート'
 }
 function stopEffects(){
@@ -507,19 +653,47 @@ function stopEffects(){
 }
 function restore(){
   stopEffects()
-  $('#lines').innerHTML=''
-  tracks.forEach((t,i)=>{showPosition(i,state.pos[i]);describe(i)})
-  message.textContent=promptText()
+  clearTimeout(startTimer)
+  cancelAnimationFrame(frame)
+  busy=stoppable=early=false
+  highlight(null)
+  tracks.forEach((t,i)=>{
+    t.stop=null;t.moving=false
+    reels[i].classList.remove('rotating')
+    showPosition(i,state.pos[i]);describe(i)
+  })
+  if(!state.round){
+    const hit=Object.hasOwn(pool,state.last)&&pool[state.last].find(c=>c.pos.every((p,i)=>p===state.pos[i]))
+    if(hit)highlight(hit.line)
+    message.textContent=promptText()
+    update()
+    return
+  }
+  // Reloading must keep the draw and every accepted STOP, even if the
+  // page closed while a reel was still braking.
+  const r=state.round
+  role=r.role;announcement=r.announcement;early=r.early
+  candidates=compatible(r)
+  busy=stoppable=true
+  r.stops.forEach((to,i)=>{
+    if(to===null){startReel(i);return}
+    tracks[i].stop={to}
+    state.pos[i]=to
+    showPosition(i,to);describe(i)
+  })
+  if(!tracks.some(t=>t.moving)){finish();return}
+  message.textContent=(early?'LUCKY!　':'')+'続きから再開　・　STOP で停止'
   update()
+  lastTime=performance.now()
+  frame=requestAnimationFrame(animate)
 }
-restore()
 function wager(){
-  if(max.disabled)return
+  if(sync()||max.disabled)return
   stopEffects()
   initAudio()
   if(state.coins<3)state.coins+=500
-  state.coins-=3;state.bet=3;state.pay=0
-  $('#lines').innerHTML=''
+  state.coins-=3;state.bet=3;state.pay=0;state.last=''
+  highlight(null)
   riff([1175,1480,1760],.047)
   message.textContent=promptText()
   save();update()
@@ -537,8 +711,14 @@ function drawRole(){
   }
   return p<.15?'R':p<.28?'G':p<.37?'C':p<.38?'L':p<.384?'S':'miss'
 }
+function startReel(i){
+  tracks[i].moving=true
+  tracks[i].stop=null
+  reels[i].classList.add('rotating')
+  reels[i].setAttribute('aria-label','回転中')
+}
 function spin(){
-  if(busy)return
+  if(sync()||busy)return
   stopEffects()
   initAudio()
   if(!max.disabled)wager()
@@ -546,6 +726,9 @@ function spin(){
   state.pay=0
   role=drawRole()
   candidates=pool[role]
+  state.last=''
+  state.round={role,early,announcement,stops:[null,null,null]}
+  save()
   lever.classList.remove('pulled')
   void lever.offsetWidth
   lever.classList.add('pulled')
@@ -557,27 +740,23 @@ function spin(){
     note(root/2,.39,.285,'triangle',.38)
   }else riff([392,523,659],.055)
   if(early)chime()
-  $('#lines').innerHTML=''
-  message.textContent=(early?'LUCKY!　':'')+'STOP でリールを停止'
-  tracks.forEach((t,i)=>{
-    t.moving=true;t.stop=null
-    reels[i].classList.add('rotating')
-    reels[i].setAttribute('aria-label','回転中')
-  })
+  highlight(null)
+  message.textContent=(state.bonus?state.bonus+'　残り '+state.remain+' G　':early?'LUCKY!　':'')+'STOP でリールを停止'
+  tracks.forEach((_,i)=>startReel(i))
   update()
   lastTime=performance.now()
-  requestAnimationFrame(animate)
-  setTimeout(()=>{stoppable=true;update()},210)
+  frame=requestAnimationFrame(animate)
+  startTimer=setTimeout(()=>{stoppable=true;update()},120)
 }
 lever.onclick=spin
 let dragY=null
 lever.onpointerdown=e=>{
-  if(busy)return
+  if(busy||!e.isPrimary||e.button!==0)return
   dragY=e.clientY
   lever.setPointerCapture(e.pointerId)
 }
 lever.onpointermove=e=>{
-  if(dragY!==null && e.clientY-dragY>15){
+  if(e.isPrimary && dragY!==null && e.clientY-dragY>15){
     dragY=null;spin()
   }
 }
@@ -589,10 +768,13 @@ function animate(now){
   lastTime=now
   tracks.forEach((t,i)=>{
     if(!t.moving)return
-    if(!t.stop){showPosition(i,t.pos-speed*dt);return}
+    if(!t.stop){if(!reduced.matches)showPosition(i,t.pos-speed*dt);return}
     const {to,distance,time}=t.stop
     // Coast, brake over the last symbol, then settle against the detent.
-    const travel=Math.max(0,(now-time)*speed/1000)
+    // Keep a long draw-in responsive, with the same final braking speed.
+    const duration=Math.min(370,(distance+2.6)*1000/speed)
+    const fraction=Math.max(0,(now-time)/duration)
+    const travel=reduced.matches?distance+3:fraction*(distance+2.6)
     const tail=travel-distance
     if(tail>2.6){
       t.moving=false
@@ -605,11 +787,11 @@ function animate(now){
       showPosition(i,to+(tail< -1?-tail:(1-tail)**2/4))
     }
   })
-  if(tracks.some(t=>t.moving))requestAnimationFrame(animate)
+  if(tracks.some(t=>t.moving))frame=requestAnimationFrame(animate)
   else finish()
 }
 function stop(i){
-  if(buttons[i].disabled)return
+  if(sync()||buttons[i].disabled)return
   const t=tracks[i]
   // Select the nearest reachable stop for this reel, retaining every
   // compatible choice for the reels the player has yet to stop.
@@ -621,13 +803,19 @@ function stop(i){
   }
   candidates=candidates.filter(c=>c.pos[i]===to)
   t.stop={to,distance,time:performance.now()}
+  state.round.stops[i]=to
+  save()
   note(780-i*100,.105,0,'square',.064,285)
   if(tracks.every(t=>t.stop)){stoppable=false;message.textContent='・・・'}
   update()
 }
 buttons.forEach((button,i)=>button.onclick=()=>stop(i))
 function highlight(line){
+  $('#lines').innerHTML=''
+  all('.sym.hit').forEach(e=>e.classList.remove('hit'))
+  $('.viewport').classList.toggle('won',!!line)
   if(!line)return
+  line.forEach((r,i)=>tracks[i].el.children[state.pos[i]+r].classList.add('hit'))
   const x2=line.length===1?97:300
   $('#lines').innerHTML='<line x1="0" y1="'+(30+line[0]*60)+'" x2="'+x2+'" y2="'+(30+line.at(-1)*60)+'"/>'
 }
@@ -646,16 +834,22 @@ function countPayout(){
   payoutTimer=setInterval(tick,42)
 }
 function finish(){
+  if(sync()||!state.round)return
+  clearTimeout(startTimer)
   busy=stoppable=false
+  state.round=null;state.last=role
+  const cost=state.bet
   state.bet=0;state.replay=false
   state.pay=paytable[role]
   state.coins+=state.pay
+  state.trend.push(state.trend.at(-1)+state.pay-cost)
+  if(state.trend.length>101)state.trend.shift()
   highlight(candidates[0].line)
   let text=''
   if(state.bonus){
     state.remain--
     riff([784,988,1175,1568,1976],.075)
-    text=state.bonus+'　＋15枚　・　残り '+state.remain+' G'
+    text=state.bonus+'　獲得 '+(rounds(state.bonus)-state.remain)*15+' 枚　・　残り '+state.remain+' G'
     if(!state.remain){
       text=state.bonus+' 終了　獲得 '+(state.bonus==='BIG'?180:75)+' 枚'
       state.bonus=''
@@ -665,7 +859,7 @@ function finish(){
     state.count++;state.interval++
     if(state.pending){
       state.bonus=state.pending
-      state.remain=state.bonus==='BIG'?12:5
+      state.remain=rounds(state.bonus)
       state[state.bonus.toLowerCase()]++
       state.log.unshift({type:state.bonus,games:state.interval})
       state.log.length=Math.min(state.log.length,10)
@@ -683,25 +877,63 @@ function finish(){
       riff([987,1319,1568],.072)
     }else{text='MAX BET またはレバーで次のゲームへ'}
   }
-  if(state.coins<3&&!state.replay&&!state.bonus)text+='（次回補充）'
+  if(state.coins<3&&!state.replay&&!state.bonus&&!state.pending)text='次の投入でメダルを500枚補充します'
   message.textContent=text
   save();update()
   if(state.pay)countPayout()
 }
 const stats=$('#stats'),manual=$('#manual')
-$('#help').onclick=()=>{
+restore()
+function updateHelp(){
+  $('#quickHelp').hidden=getComputedStyle(quick).display==='none'
   $('#try').disabled=busy
   $('#try').textContent=busy?'停止後にランプを試せます':'告知ランプを試す'
-  manual.showModal()
 }
-$('#data').onclick=()=>{
+$('#help').onclick=()=>{
+  updateHelp()
+  manual.showModal()
+  manual.scrollTop=0
+}
+function drawChart(){
+  const values=state.trend
+  const n=values.length-1
+  const delta=values[n]
+  const change=value=>(value>0?'+':'')+value.toLocaleString('ja-JP')
+  const title='<div>差枚の推移<b>'+change(delta)+' 枚</b></div>'
+  const chart=$('#trend')
+  if(!n){
+    chart.innerHTML=title+'<p>最初のゲームが終わると、ここにグラフが表示されます。</p>'
+    return
+  }
+  const low=Math.min(...values),high=Math.max(...values)
+  const y=value=>84-72*(value-low)/Math.max(1,high-low)
+  const points=values.map((v,i)=>[6+318*i/n,y(v)])
+  const path='M'+points.map(([x,y])=>x.toFixed(2)+' '+y.toFixed(2)).join(' L')
+  const label='直近'+n+'回の差枚推移　最低'+low+'枚、最高'+high+'枚、現在'+delta+'枚'
+  chart.innerHTML=title+
+  '<svg viewBox="0 0 330 96" preserveAspectRatio="none" role="img" aria-label="'+label+'">'+
+  '<defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#ffd981" stop-opacity=".38"/><stop offset="1" stop-color="#ffa053" stop-opacity=".02"/></linearGradient></defs>'+
+  '<path d="M6 12H324M6 48H324M6 84H324" stroke="#423746" stroke-dasharray="3 4"/>'+
+  (low<=0&&high>=0?'<path d="M6 '+y(0)+'H324" stroke="#a6a1b0"/>':'')+
+  '<path d="'+path+' L324 92H6Z" fill="url(#area)"/>'+
+  '<path d="'+path+'" stroke="#ffcf71" stroke-width="2.2" stroke-linejoin="round" fill="none"/>'+
+  '<circle cx="324" cy="'+y(delta)+'" r="4" fill="#fff3d2" stroke="#ffbc39" stroke-width="2"/></svg>'+
+  '<div class="scale"><span>'+n+'回前　'+change(values[0])+'枚</span><span>最低 '+change(low)+'　最高 '+change(high)+'</span><span>現在</span></div>'
+}
+function showData(){
   const n=state.big+state.reg
+  drawChart()
   $('#numbers').innerHTML=row('総回転数',state.count+' G')+row('ボーナス後',state.interval+' G')+
     row('BIG / REG',state.big+' 回 / '+state.reg+' 回')+row('ボーナス合算',n?'1 / '+(state.count/n).toFixed(1):'—')
-  $('#history').innerHTML=state.log.map((item,i)=>row((i+1)+' 回前　'+item.type,item.games+' G')).join('')||'<p>まだボーナスはありません。</p>'
+  $('#history').innerHTML=state.log.map((item,i)=>row((i+1)+' 回前　<span class="'+(item.type==='BIG'?'bb':'rb')+'">'+item.type+'</span>',item.games+' G')).join('')||'<p>まだボーナスはありません。</p>'
   $('#clear').disabled=busy
   $('#clear').textContent=busy?'ゲーム終了後にリセットできます':'データをリセット'
+}
+$('#data').onclick=()=>{
+  sync()
+  showData()
   stats.showModal()
+  stats.scrollTop=0
 }
 for(const dlg of [manual,stats]){
   dlg.querySelector('.close').onclick=()=>dlg.close()
@@ -711,7 +943,7 @@ for(const dlg of [manual,stats]){
   }
 }
 $('#clear').onclick=()=>{
-  if(!busy&&confirm('メダルと遊技データを初期状態に戻しますか？')){
+  if(!sync()&&!busy&&confirm('メダルと遊技データを初期状態に戻しますか？')){
     stats.close()
     state=initial();save();restore()
   }
@@ -726,13 +958,16 @@ $('#try').onclick=()=>{
   message.textContent='告知ランプ　・　点灯テスト'
   demoTimer=setTimeout(()=>{update();message.textContent=promptText()},1800)
 }
+quick.onclick=()=>{
+  if(!busy)spin()
+  else buttons.find(b=>!b.disabled)?.click()
+}
 document.addEventListener('keydown',e=>{
-  if(e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return
+  if(e.isComposing||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return
   if(e.code==='Space'){
     e.preventDefault()
     if(e.repeat)return
-    if(!busy)spin()
-    else buttons.find(b=>!b.disabled)?.click()
+    quick.click()
   }else if(!e.repeat){
     if(e.code==='KeyB')max.click()
     else if(/^[123]$/.test(e.key))buttons[Number(e.key)-1].click()
