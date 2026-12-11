@@ -205,6 +205,73 @@ dialog h3{font-size:15px;margin:16px 0 4px;color:#ffe4a6}
  *{animation:none!important}
  .reel.rotating{filter:blur(1.6cqw)}
 }
+/* A stationary score display uses the existing marquee footprint. */
+[hidden]{display:none!important}
+#board{position:absolute;left:15.8%;right:15.8%;top:18%;bottom:5%;display:grid;grid-template-columns:28% 38% 34%;grid-template-rows:1fr 1.9cqw;text-align:center;align-items:center;border:.4cqw solid #ffcc69;border-radius:2.25cqw;box-shadow:inset 0 .3cqw .5cqw #000b,0 .35cqw 0 #5e0610,0 0 1.4cqw #ffb33070;background:linear-gradient(114deg,#621144 0,#310f40 26%,#160d22 27%,#090919 85%,#20152e);padding:.22cqw .9cqw .85cqw}
+#board.reg{background:linear-gradient(114deg,#1a5289,#192d5d 26%,#120d24 27%,#090919)}
+#board strong{font:italic 1000 5.4cqw/.9 Arial;color:#ffdb71;text-shadow:0 .28cqw #9e3212;letter-spacing:-.04em}
+#board small{display:block;letter-spacing:.08em;font:900 italic 2.56cqw/1.1 Arial;color:white}
+#board .score{color:#ffebca;font-size:2.66cqw;white-space:nowrap}
+.score b{margin:0 .5cqw;color:#fff;font:bold 5.5cqw/1 Arial;font-variant-numeric:tabular-nums;text-shadow:0 0 1.2cqw #ee57fb}
+#board .score+.score{border-left:.2cqw solid #ffd08566}
+#wonMedals{color:#ffdc64;text-shadow:0 0 1.5cqw #ff9f35aa}
+#board.done{background:linear-gradient(116deg,#8b3607,#490816 28%,#1d1111 29%,#3a170f)}
+#board.done #remaining{font:italic 1000 4.1cqw Arial;color:#ffdc64;letter-spacing:.05em}
+#steps{display:flex;gap:.5cqw;grid-column:1/-1;padding:0 1.3cqw;height:1.3cqw}
+#steps i{flex:1;border-radius:2cqw;background:#494056}
+#steps .lit{background:linear-gradient(#fffbc1,#ffc12a);box-shadow:0 0 .7cqw #ffa430}
+header.scoring>svg use[href="#word"],header.scoring>svg g{visibility:hidden}
+header.scoring>svg>use[href="#spark"]{display:none}
+.deck.withAuto .bay{gap:5.1cqw}
+#quick.pausing{color:#ffdf95;border-color:#ffd173}
+#quick.pausing:before{content:'Ⅱ'}
+#auto{position:absolute;right:3.55cqw;width:13.8cqw;height:14cqw;background:linear-gradient(#4c4670,#18152e 48%,#231c39);box-shadow:0 .7cqw .3cqw #04030c,inset 0 .33cqw .4cqw #ffffff80,0 0 1cqw #8962d2;border:.45cqw solid #d2bfff;border-radius:3cqw;color:#fff;letter-spacing:.04em;font:900 2.9cqw Arial}
+#auto:before{content:'▶▶';display:block;font-size:3.55cqw;letter-spacing:-.55cqw;margin:0 .5cqw .8cqw 0;color:#ffdc7d}
+#auto[aria-pressed=true]{background:linear-gradient(#fdf4ab,#f7ae34);border-color:#fff2a4;color:#381814;box-shadow:0 .7cqw .3cqw #100215,0 0 2cqw #ffbc48}
+#auto[aria-pressed=true]:before{content:'▮▮';letter-spacing:.2cqw;color:#5d2c0f}
+#auto:enabled:active{transform:translateY(.3cqw)}
+#settings{padding:0;justify-content:center;width:5.55cqw}
+#leave{border:1px solid #d6ad78;color:#ffe6a9;background:#492744;border-radius:99px;padding:.85cqw 2cqw;font-size:2.4cqw}
+#leave b{color:#fff;margin-left:1.6cqw}
+#demoPanel{margin-top:14px;border-radius:13px;padding:14px;background:#130e1d;border:1px solid #59475c}
+#demoPanel p{margin:4px 0 10px}
+#demoPanel .choices,.choiceBar{display:flex;gap:8px}
+#demoPanel button,.choiceBar button{flex:1;border-radius:9px;padding:8px 2px;color:#ede8ff;border:1px solid #64536f;background:#383042}
+#demoPanel button:first-child{background:#78253a;border-color:#c96471}
+#demoPanel button:last-child{background:#254983;border-color:#5f8edf}
+#prefs section{padding:14px 0;border-bottom:1px solid #ffffff20}
+#prefs section:last-child{border:0;padding-bottom:2px}
+#prefs p{margin:3px 0 0}
+#prefs input{width:100%;accent-color:#ffcc68;margin:14px 0 0}
+#prefs label,.switchRow{display:flex;align-items:center;justify-content:space-between}
+#prefs output{color:#ffdc8a}
+.choiceBar{margin-top:10px}
+.choiceBar [aria-pressed=true]{color:#311809;background:#ffe0a2;border-color:#ffecb8}
+#lightMode{width:48px;height:28px;background:#544b62;box-shadow:inset 0 1px 4px #0009;border-radius:20px;padding:4px}
+#lightMode:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 3px #0006}
+#lightMode[aria-checked=true]{background:#ffcb64}
+#lightMode[aria-checked=true]:before{margin-left:20px;background:#2d1832}
+body.light .back{background:radial-gradient(ellipse,#4b1936,#070711 86%)}
+body.light .back>*,body.light .back:before,body.light .back:after{display:none}
+body.light .machine *{animation:none!important;filter:none}
+body.light #lamp.on{box-shadow:0 0 1cqw #bf61ff}
+body.light .bulbs i,body.light .rail i{box-shadow:none}
+body.light .reel.rotating{filter:none}
+@media(max-width:600px) and (orientation:portrait){
+ #settings{width:8cqw}
+ .tools{gap:1.75cqw}
+ #data{gap:1.3cqw}
+ #leave{font-size:3cqw}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #settings{width:9.3cqw}
+ .deck.withAuto .bay{gap:4cqw}
+ #auto{right:4.2cqw;top:4cqw;width:18cqw;height:16cqw;font-size:3.4cqw}
+ #leave{font-size:3.3cqw}
+}
+@media(prefers-reduced-motion:reduce){
+ body.light .reel.rotating .strip{opacity:.28}
+}
 </style>
 </head>
 <body>
@@ -335,8 +402,10 @@ dialog h3{font-size:15px;margin:16px 0 4px;color:#ffe4a6}
     <span class="bb">BIG</span><b id="big">0</b>
     <span class="rb">REG</span><b id="reg">0</b>
   </button>
+  <button id="leave" hidden>体験モード<b>終了 ×</b></button>
   <div class="tools">
     <button id="sound" aria-label="効果音" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M17 10l5 5m0-5-5 5"/></svg></button>
+    <button id="settings" aria-label="ゲーム設定" title="ゲーム設定"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
     <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.83q-1 .4-1 2.17m0 3v.1"/></svg>遊び方</button>
   </div>
 </nav>
@@ -360,6 +429,12 @@ dialog h3{font-size:15px;margin:16px 0 4px;color:#ffe4a6}
       <use href="#spark" transform="translate(594 58)"/>
       <use href="#spark" transform="translate(771 124) scale(1.2)"/>
     </svg>
+    <div id="board" hidden>
+      <strong><span id="type"></span><small>BONUS</small></strong>
+      <div class="score">獲得<b id="wonMedals"></b>枚</div>
+      <div class="score" id="remaining"></div>
+      <div id="steps" aria-hidden="true"></div>
+    </div>
   </header>
   <div class="rail left"></div><div class="rail right"></div>
   <div class="chrome">
@@ -402,6 +477,7 @@ dialog h3{font-size:15px;margin:16px 0 4px;color:#ffe4a6}
       <button class="stop" aria-label="中リールを止める"><b>STOP</b></button>
       <button class="stop" aria-label="右リールを止める"><b>STOP</b></button>
     </div>
+    <button id="auto" aria-pressed="false" aria-label="ボーナス自動消化" hidden>AUTO</button>
     <div class="slot"><i></i>MEDAL</div>
   </div>
 </div>
@@ -409,6 +485,25 @@ dialog h3{font-size:15px;margin:16px 0 4px;color:#ffe4a6}
 <footer><button id="quick"></button><span><kbd>B</kbd>MAX BET</span><span><kbd>Space</kbd>スタート・順押し</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>停止</span></footer>
 <p id="storageNote" hidden>ブラウザの保存機能が無効です。今回の記録は保存されません。</p>
 </main>
+<dialog id="prefs" aria-label="ゲーム設定">
+  <div class="dialogHead"><button class="close" aria-label="閉じる">×</button><h2>ゲーム設定</h2></div>
+  <section>
+    <label for="volume">効果音の音量<output id="level"></output></label>
+    <input id="volume" type="range" min="0" max="100" step="5">
+    <p class="small">スピーカーのボタンで消音を切り替えられます。</p>
+  </section>
+  <section>
+    リールの回転速度
+    <div class="choiceBar" role="group" aria-label="リールの回転速度">
+      <button data-speed="16">ゆっくり</button><button data-speed="25">標準</button><button data-speed="32">速い</button>
+    </div>
+    <p class="small">次の回転から反映します。抽選確率は変わりません。</p>
+  </section>
+  <section>
+    <div class="switchRow">軽量表示<button id="lightMode" role="switch" aria-label="軽量表示" aria-checked="false"></button></div>
+    <p class="small">背景や電球の演出を抑え、払い出し枚数をすぐに表示します。</p>
+  </section>
+</dialog>
 <dialog id="manual" aria-label="遊び方">
   <div class="dialogHead"><button class="close" aria-label="閉じる">×</button>
   <h2>遊び方</h2></div>
@@ -416,6 +511,12 @@ dialog h3{font-size:15px;margin:16px 0 4px;color:#ffe4a6}
   <p>② 青く光った <b>STOP</b> を好きな順に押します。横3本と斜め2本の計5ラインが有効です。役はレバー操作時に抽選し、押したタイミングに応じて停止位置を自動調整します。</p>
   <p>③ 左の <b>LUCKY! ランプ</b>が光ればボーナス確定。次のゲームで自動的に図柄を引き込みます。揃えた後はレバーとSTOPでボーナスを消化します。</p>
   <p class="small" id="quickHelp">筐体の下または横にある操作ボタンを繰り返しタップすると、スタートから左・中・右の停止まで片手で操作できます。</p>
+  <p>ボーナス中は右の <b>AUTO</b> で残りを自動消化できます。「解除」または手動操作で止まり、通常ゲームには進みません。</p>
+  <div id="demoPanel">
+    <b>ボーナス体験</b>
+    <p class="small" id="demoHint">告知ランプが光ったところからスタート。体験中のメダルや回転数は記録に残りません。</p>
+    <div class="choices"><button data-demo="BIG">BIG を試す</button><button data-demo="REG">REG を試す</button></div>
+  </div>
   <button class="test" id="try">告知ランプを試す</button>
   <div class="table" id="prizes"></div>
   <p class="small">ボーナス中は投入不要で毎回15枚獲得。リプレイの次の1回も投入不要です。PCではスペースキーで投入から停止まで順に操作できます。</p>
@@ -481,7 +582,7 @@ function initAudio(){
       master=audio.createGain()
       master.connect(audio.destination)
     }
-    master.gain.value=.48
+    master.gain.value=volume*.008
     audio.resume().catch(()=>{})
   }catch{
     sound=false
@@ -588,14 +689,14 @@ function offline(){
 try{stored=localStorage.getItem(saveKey)}catch{offline()}
 let state=readState(stored)
 function save(){
-  if(localOnly)return
+  if(localOnly||backup)return
   try{
     stored=JSON.stringify(state)
     localStorage.setItem(saveKey,stored)
   }catch{offline()}
 }
 function sync(){
-  if(localOnly)return false
+  if(localOnly||backup)return false
   let raw
   try{raw=localStorage.getItem(saveKey)}catch{offline();return false}
   if(stored===raw)return false
@@ -609,6 +710,139 @@ window.addEventListener('pageshow',sync)
 let busy=false,stoppable=false,candidates,role,announcement,early,demoTimer,payoutTimer,frame,startTimer
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const quick=$('#quick')
+// Preferences live separately from the play record.
+const prefs=$('#prefs'), prefKey='lucky-pop-options-1'
+let volume=60,preferredSpeed=25,lightMode=false
+try{
+  const o=JSON.parse(localStorage.getItem(prefKey))
+  if(o&&[16,25,32].includes(o.speed))preferredSpeed=o.speed
+  if(o&&Number.isInteger(o.volume)&&o.volume>=0&&o.volume<=100)volume=o.volume
+  lightMode=o?.light===true
+}catch{}
+let speed=preferredSpeed
+function renderPrefs(){
+  document.body.classList.toggle('light',lightMode)
+  $('#lightMode').setAttribute('aria-checked',lightMode)
+  $('#volume').value=volume
+  $('#level').textContent=volume+'%'
+  for(const b of all('[data-speed]'))b.setAttribute('aria-pressed',Number(b.dataset.speed)===preferredSpeed)
+}
+function storePrefs(){
+  try{localStorage.setItem(prefKey,JSON.stringify({volume,speed:preferredSpeed,light:lightMode}))}catch{}
+  renderPrefs()
+}
+renderPrefs()
+$('#settings').onclick=()=>{
+  pauseAuto()
+  prefs.showModal()
+  prefs.scrollTop=0
+}
+$('#lightMode').onclick=()=>{
+  lightMode=!lightMode
+  storePrefs()
+  if(lightMode){clearTimeout(payoutTimer);update()}
+}
+for(const b of all('[data-speed]'))b.onclick=()=>{
+  preferredSpeed=Number(b.dataset.speed)
+  storePrefs()
+}
+$('#volume').oninput=e=>{
+  volume=Number(e.target.value)
+  $('#level').textContent=volume+'%'
+  if(master&&sound)master.gain.value=volume*.008
+}
+$('#volume').onchange=()=>{
+  storePrefs()
+  if(sound)note(660)
+}
+
+// AUTO runs only the remaining no-cost bonus rounds. It never persists
+// across a reload, tab change or a manual takeover.
+const autoButton=$('#auto')
+let auto=false,autoTimer=null,backup=null,completed=''
+function pauseAuto(){
+  if(!auto)return
+  auto=false
+  clearTimeout(autoTimer)
+  autoButton.textContent='AUTO'
+  autoButton.setAttribute('aria-pressed','false')
+  autoButton.setAttribute('aria-label','ボーナス自動消化')
+  updateButtons()
+  if(state.bonus)message.textContent=busy?'手動　・　STOP でリールを停止':'手動　・　レバーで次へ'
+}
+function runAuto(){
+  if(!auto)return
+  if(!state.bonus||document.hidden||document.querySelector('dialog[open]')||sync())return pauseAuto()
+  if(!busy){
+    spin()
+  }else{
+    const i=buttons.findIndex(b=>!b.disabled)
+    if(i>=0)stop(i)
+  }
+  if(auto&&tracks.some(t=>t.moving&&!t.stop)){
+    autoTimer=setTimeout(runAuto,stoppable?155:270)
+  }
+}
+autoButton.onclick=()=>{
+  if(auto)return pauseAuto()
+  if(sync()||!state.bonus)return
+  auto=true
+  updateButtons()
+  autoButton.textContent='解除'
+  autoButton.setAttribute('aria-pressed','true')
+  autoButton.setAttribute('aria-label','自動消化を解除')
+  message.textContent='AUTO　・　解除で手動に戻る'
+  runAuto()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAuto()})
+window.addEventListener('pagehide',pauseAuto)
+$('.deck').addEventListener('pointerdown',e=>{if(!autoButton.contains(e.target))pauseAuto()},true)
+function board(){
+  const type=state.bonus||completed
+  const panel=$('#board')
+  const showAuto=!!state.bonus
+  $('.deck').classList.toggle('withAuto',showAuto)
+  autoButton.hidden=!showAuto
+  $('.slot').hidden=showAuto
+  $('#leave').hidden=!backup
+  $('#data').hidden=!!backup
+  panel.hidden=!type
+  $('header').classList.toggle('scoring',!!type)
+  $('header>svg').setAttribute('aria-hidden',!!type)
+  if(!type)return
+  const total=rounds(type),done=total-state.remain
+  const key=type+done
+  if(panel.dataset.key===key)return
+  panel.dataset.key=key
+  panel.classList.toggle('reg',type==='REG')
+  panel.classList.toggle('done',!!completed)
+  $('#type').textContent=type
+  $('#wonMedals').textContent=done*15
+  $('#remaining').innerHTML=completed?'FINISH':'残り<b>'+state.remain+'</b>G'
+  $('#steps').innerHTML='<i class="lit"></i>'.repeat(done)+'<i></i>'.repeat(total-done)
+}
+// Use the real bonus engine with a temporary state. Never write this state
+// to storage, even when the player exits halfway through a spin.
+for(const b of all('[data-demo]'))b.onclick=()=>{
+  if(busy||backup||sync())return
+  manual.close()
+  backup=state
+  state=initial()
+  state.pending=b.dataset.demo
+  state.bet=3
+  state.coins-=3
+  restore()
+  initAudio();chime()
+  message.textContent=state.pending+' 体験　・　レバーでスタート'
+}
+function leaveDemo(){
+  if(!backup)return
+  state=backup
+  backup=null
+  if(!sync())restore()
+}
+$('#leave').onclick=leaveDemo
+
 const tracks=reels.map((reel,i)=>{
   reel.innerHTML='<div class="strip">'+[...strips[i],...strips[i].slice(0,3)].map(s=>'<div class="sym">'+icon(s)+'</div>').join('')+'</div>'
   return {el:reel.firstElementChild,pos:state.pos[i],moving:false,stop:null}
@@ -633,11 +867,12 @@ function update(counting=false){
     const el=$('#'+key)
     if(el.textContent!==String(state[key]))el.textContent=state[key]
   }
-  max.disabled=busy||!!state.bet||!!state.bonus||state.replay
+  max.disabled=!!(backup&&completed)||busy||!!state.bet||!!state.bonus||state.replay
   lever.disabled=busy
   machine.classList.toggle('ready',!!state.bet||!!state.bonus||state.replay)
   machine.classList.toggle('bonus',!!state.bonus||!!state.pending||!!(busy&&early))
   light(!!state.pending||!!state.bonus||!!(busy&&early))
+  board()
   updateButtons()
   message.classList.toggle('inBonus',!!state.bonus)
   if(state.bonus)message.style.setProperty('--progress',(1-state.remain/rounds(state.bonus))*100+'%')
@@ -647,13 +882,15 @@ function update(counting=false){
 function updateButtons(){
   buttons.forEach((button,i)=>button.disabled=!stoppable||!tracks[i].moving||!!tracks[i].stop)
   const next=buttons.findIndex(b=>!b.disabled)
-  quick.disabled=busy&&next===-1
+  quick.disabled=!auto&&busy&&next===-1
+  quick.classList.toggle('pausing',auto)
   quick.classList.toggle('next',busy)
-  quick.textContent=busy?(next===-1?'回転中…':['左','中','右'][next]+'リールを停止'):
+  quick.textContent=auto?'自動消化を解除':backup&&completed?'体験を終了して戻る':busy?(next===-1?'回転中…':['左','中','右'][next]+'リールを停止'):
     state.bonus?'ボーナスを回す　残り '+state.remain+' G':state.replay?'リプレイ　もう一度回す':
     state.bet?'スタート':'3枚でスタート'
 }
 function promptText(){
+  if(completed)return completed+' 終了　獲得 '+rounds(completed)*15+' 枚'
   if(state.bonus)return state.bonus+'　獲得 '+(rounds(state.bonus)-state.remain)*15+' 枚　・　残り '+state.remain+' G'
   if(state.pending)return 'LUCKY!　ボーナス確定　・　レバーでスタート'
   if(state.replay)return 'REPLAY　・　レバーで再遊技'
@@ -665,6 +902,9 @@ function stopEffects(){
   clearTimeout(payoutTimer)
 }
 function restore(){
+  pauseAuto()
+  completed=bonusType(state.end)&&!state.bonus&&!state.pending&&!state.round&&!state.bet?state.end:''
+  speed=preferredSpeed
   stopEffects()
   clearTimeout(startTimer)
   cancelAnimationFrame(frame);frame=0
@@ -701,6 +941,8 @@ function restore(){
 }
 function wager(){
   if(sync()||max.disabled)return
+  if(backup&&completed)return leaveDemo()
+  completed=state.end=''
   stopEffects()
   initAudio()
   if(state.coins<3)state.coins+=500
@@ -742,6 +984,9 @@ function startReel(i){
 }
 function spin(){
   if(sync()||busy)return
+  if(backup&&completed)return leaveDemo()
+  completed=state.end=''
+  speed=preferredSpeed
   stopEffects()
   initAudio()
   if(!max.disabled)wager()
@@ -752,7 +997,7 @@ function spin(){
   state.last=''
   state.round={role,early,announcement,stops:[null,null,null]}
   save()
-  if(!reduced.matches)lever.firstElementChild.animate([
+  if(!lightMode&&!reduced.matches)lever.firstElementChild.animate([
     {transform:'translateY(0)'},{transform:'translateY(5cqw)',offset:.42},{transform:'translateY(0)'}
   ],220)
   note(245,.15,0,'triangle',.49,45)
@@ -764,12 +1009,12 @@ function spin(){
   }else riff([392,523,659],.055)
   if(early)chime()
   highlight(null)
-  message.textContent=(state.bonus?state.bonus+'　残り '+state.remain+' G　':early?'LUCKY!　':'')+'STOP でリールを停止'
+  message.textContent=auto?'AUTO　・　解除で手動に戻る':(early?'LUCKY!　':'')+'STOP でリールを停止'
   tracks.forEach((_,i)=>startReel(i))
   update()
   startTimer=setTimeout(()=>{stoppable=true;updateButtons()},65)
 }
-lever.onclick=spin
+lever.onclick=()=>{pauseAuto();spin()}
 let dragY=null
 lever.onpointerdown=e=>{
   if(busy||!e.isPrimary||e.button!==0)return
@@ -782,7 +1027,6 @@ lever.onpointermove=e=>{
   }
 }
 lever.onpointerup=lever.onpointercancel=()=>{dragY=null}
-const speed=25
 function animate(now){
   frame=0
   tracks.forEach((t,i)=>{
@@ -833,7 +1077,7 @@ function stop(i){
   if(tracks.every(t=>t.stop)){stoppable=false;message.textContent='・・・'}
   updateButtons()
 }
-buttons.forEach((button,i)=>button.onclick=()=>stop(i))
+buttons.forEach((button,i)=>button.onclick=()=>{pauseAuto();stop(i)})
 function highlight(line){
   // Put every highlight on one transparent overlay. The reel surfaces stay
   // unchanged when a prize is shown and when the next spin begins.
@@ -876,10 +1120,13 @@ function finish(){
   if(state.bonus){
     state.remain--
     if(state.remain)riff([988,1319,1568],.068)
-    text=state.bonus+'　獲得 '+(rounds(state.bonus)-state.remain)*15+' 枚　・　残り '+state.remain+' G'
+    text=auto?'AUTO　＋15 枚　・　自動消化中':'＋15 枚　・　レバーで次へ'
     if(!state.remain){
       text=state.bonus+' 終了　獲得 '+(state.bonus==='BIG'?180:75)+' 枚'
+      completed=state.end=state.bonus
       state.bonus=''
+      pauseAuto()
+      if(backup)text='体験終了　・　「終了」で元のゲームへ'
       riff([1568,1175,987,784,987,1175,1568],.128)
     }
   }else{
@@ -891,7 +1138,7 @@ function finish(){
       state.log.unshift({type:state.bonus,games:state.interval})
       state.log.length=Math.min(state.log.length,10)
       state.interval=0;state.pending=''
-      text=state.bonus+' BONUS　・　'+state.remain+' G　レバーで開始'
+      text='レバーで開始　・　AUTO で自動消化'
       riff(state.bonus==='BIG'?[523,659,784,1047,1319,1568,1319,1568,2093]:[440,554,659,880,1109,1319],.12)
     }else if(announcement){
       state.pending=announcement
@@ -904,19 +1151,25 @@ function finish(){
       riff([987,1319,1568],.072)
     }else{text='MAX BET またはレバーで次のゲームへ'}
   }
-  if(state.coins<3&&!state.replay&&!state.bonus&&!state.pending)text='次の投入でメダルを500枚補充します'
+  if(!completed&&state.coins<3&&!state.replay&&!state.bonus&&!state.pending)text='次の投入でメダルを500枚補充します'
   message.textContent=text
-  save();update(state.pay>0&&!reduced.matches)
-  if(state.pay&&!reduced.matches)countPayout()
+  const countUp=state.pay>0&&!reduced.matches&&!lightMode
+  save();update(countUp)
+  if(countUp)countPayout()
+  if(auto&&state.bonus)autoTimer=setTimeout(runAuto,480)
 }
 const stats=$('#stats'),manual=$('#manual')
 restore()
 function updateHelp(){
+  $('#demoPanel').hidden=!!backup
+  for(const b of all('[data-demo]'))b.disabled=busy
+  $('#demoHint').textContent=busy?'全リール停止後に体験できます。':'告知ランプが光ったところからスタート。体験中のメダルや回転数は記録に残りません。'
   $('#quickHelp').hidden=getComputedStyle(quick).display==='none'
   $('#try').disabled=busy
   $('#try').textContent=busy?'停止後にランプを試せます':'告知ランプを試す'
 }
 $('#help').onclick=()=>{
+  pauseAuto()
   updateHelp()
   manual.showModal()
   manual.scrollTop=0
@@ -957,12 +1210,13 @@ function showData(){
   $('#clear').textContent=busy?'ゲーム終了後にリセットできます':'データをリセット'
 }
 $('#data').onclick=()=>{
+  pauseAuto()
   sync()
   showData()
   stats.showModal()
   stats.scrollTop=0
 }
-for(const dlg of [manual,stats]){
+for(const dlg of [manual,stats,prefs]){
   dlg.querySelector('.close').onclick=()=>dlg.close()
   dlg.onclick=e=>{
     const r=dlg.getBoundingClientRect()
@@ -986,11 +1240,14 @@ $('#try').onclick=()=>{
   demoTimer=setTimeout(()=>{update();message.textContent=promptText()},1800)
 }
 quick.onclick=()=>{
+  if(auto)return pauseAuto()
   if(!busy)spin()
   else buttons.find(b=>!b.disabled)?.click()
 }
 document.addEventListener('keydown',e=>{
   if(e.isComposing||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return
+  if(e.code==='Escape'&&auto){pauseAuto();return}
+  if(e.code==='KeyA'&&state.bonus&&!e.repeat){autoButton.click();return}
   if(e.code==='Space'){
     e.preventDefault()
     if(e.repeat)return
