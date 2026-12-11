@@ -51,11 +51,11 @@ header>svg{position:absolute;inset:0}
 .reel{flex:1;position:relative;overflow:hidden;background:linear-gradient(90deg,#acabb8,#efeef0 3%,#fff 12%,#fffcf8 88%,#f6f5f5 96%,#b7b3c0)}
 .reel+.reel{border-left:.55cqw solid #221827}
 
-.strip{position:absolute;width:100%;top:0}
-.sym{height:15.3cqw;width:100%;display:grid;place-items:center}
-.sym svg{width:94%;height:97%}
+.reel{contain:paint}
+.reel canvas,.cells{display:block;position:absolute;inset:0;width:100%;height:100%}
+.cells svg{display:block;width:96%;height:33.333333%;margin:0 auto}
 .viewport:before,.viewport:after{content:"";position:absolute;pointer-events:none;inset:0;z-index:2}
-.viewport:after{background:linear-gradient(#160b267d,transparent 16%,#ffffff16 25%,transparent 34% 76%,#1e11356b 100%);box-shadow:inset 0 .6cqw 1cqw #0007,inset 0 -.65cqw 1cqw #0005}
+.viewport:after{background:linear-gradient(#130e25a6,#2b1d393a 8%,#1b0f280e 19%,transparent 33%,#ffffff16 39%,transparent 50% 68%,#21163512 82%,#1d133947 94%,#100e22a8);box-shadow:inset 0 .6cqw 1cqw #0007,inset 0 -.65cqw 1cqw #0005}
 .viewport:before{top:33.333%;bottom:33.333%;border-block:.23cqw solid #c6183566}
 #lines{position:absolute;inset:0;z-index:3;pointer-events:none}
 #lines line{stroke:#ff2c4a}
@@ -270,7 +270,7 @@ body.light .reel.rotating{filter:none}
  #leave{font-size:3.3cqw}
 }
 @media(prefers-reduced-motion:reduce){
- body.light .reel.rotating .strip{opacity:.28}
+ body.light .reel.rotating canvas,.reel.rotating .cells{opacity:.28}
 }
 </style>
 </head>
@@ -740,6 +740,7 @@ $('#settings').onclick=()=>{
 $('#lightMode').onclick=()=>{
   lightMode=!lightMode
   storePrefs()
+  resizeDrums()
   if(lightMode){clearTimeout(payoutTimer);update()}
 }
 for(const b of all('[data-speed]'))b.onclick=()=>{
@@ -843,15 +844,132 @@ function leaveDemo(){
 }
 $('#leave').onclick=leaveDemo
 
+// Each reel keeps one small visible surface. No tall layer wraps or switches
+// at STOP. Until the local SVG atlas decodes, four inline icons cover the window.
 const tracks=reels.map((reel,i)=>{
-  reel.innerHTML='<div class="strip">'+[...strips[i],...strips[i].slice(0,3)].map(s=>'<div class="sym">'+icon(s)+'</div>').join('')+'</div>'
-  return {el:reel.firstElementChild,pos:state.pos[i],moving:false,stop:null}
+  const fallback=document.createElement('div')
+  fallback.className='cells'
+  fallback.innerHTML='<svg viewBox="0 0 150 96" aria-hidden="true"><use/></svg>'.repeat(4)
+  reel.append(fallback)
+  return {fallback,pos:state.pos[i],moving:false,stop:null,ctx:null}
 })
-function showPosition(i,p){
-  const track=tracks[i]
-  track.pos=wrap(p)
-  track.el.style.transform='translate3d(0,'+(-track.pos*100/(N+3))+'%,0)'
+const artwork=new Map()
+const arc=2*Math.PI/N, radius=1.5/Math.sin(1.5*arc)
+const phaseY=x=>1.5+radius*Math.sin(arc*x)
+function renderCells(t,i){
+  const first=Math.floor(t.pos)
+  const y=first-t.pos
+  for(let j=0;j<4;j++){
+    const cell=t.fallback.children[j],id=at(i,first+j)
+    if(cell.dataset.id!==id){
+      cell.firstElementChild.setAttribute('href','#s'+id)
+      cell.dataset.id=id
+    }
+  }
+  t.fallback.style.transform='translateY('+y*100/3+'%)'
 }
+function showPosition(i,p,velocity=0){
+  const t=tracks[i]
+  t.pos=wrap(p)
+  if(!t.ctx){renderCells(t,i);return}
+  const ctx=t.ctx,w=ctx.canvas.width,h=ctx.canvas.height/3
+  // Use the highest resampling quality for the final, stationary frame.
+  const quality=velocity>0?'low':'high'
+  if(t.quality!==quality){ctx.imageSmoothingQuality=quality;t.quality=quality}
+  // The backing remains opaque, including at fractional positions, the
+  // 20 -> 0 junction, and on both sides of a size change.
+  ctx.fillStyle=t.paper
+  ctx.fillRect(0,0,w,h*3)
+  const first=Math.floor(t.pos)
+  const f=t.pos-first
+  const blur=velocity<4?0:velocity<12?1:velocity<21?2:velocity<30?3:4
+  for(let j=-1;j<=4;j++){
+    // Project a continuous strip onto the visible face of a 21-stop drum.
+    // Symbols narrow vertically as they approach the rim. Include both
+    // neighbours outside the opening so their exposure trails stay intact.
+    const z=j-1-f
+    if(Math.abs(z)>2.24)continue
+    const y=phaseY(z)
+    const height=(phaseY(z+.5)-phaseY(z-.5))*h*1.5
+    const sprite=artwork.get(at(i,first+j))[blur]
+    ctx.drawImage(sprite,0,y*h-height/2,w,height)
+  }
+}
+function surface(w,h){
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  return c
+}
+function resizeDrums(){
+  if(artwork.size!==Object.keys(names).length)return
+  const ratio=Math.min(Math.max(1.5,window.devicePixelRatio||1),lightMode?1.5:2.5)
+  reels.forEach((reel,i)=>{
+    const rect=reel.getBoundingClientRect()
+    if(rect.width<1||rect.height<1)return
+    const w=Math.max(1,Math.min(360,Math.ceil(rect.width*ratio)))
+    const h=Math.max(3,Math.min(648,3*Math.ceil(rect.height*ratio/3)))
+    const t=tracks[i],old=t.ctx?.canvas
+    if(old&&old.width===w&&old.height===h)return
+    // Draw before swapping in a resized surface (rotation / split screen).
+    const canvas=surface(w,h)
+    const ctx=canvas.getContext('2d',{alpha:false})
+    if(!ctx)return
+    t.ctx=ctx;t.quality=null
+    t.paper=ctx.createLinearGradient(0,0,w,0)
+    for(const [x,col] of [[0,'#a5a3af'],[.035,'#e1dfe5'],[.13,'#f4f1e9'],[.53,'#fbf7ee'],[.89,'#f4f0eb'],[.978,'#dedde3'],[1,'#9696a3']])t.paper.addColorStop(x,col)
+    canvas.setAttribute('aria-hidden','true')
+    canvas.addEventListener('contextrestored',()=>{if(t.ctx===ctx)showPosition(i,t.pos,t.velocity)})
+    showPosition(i,t.pos,t.velocity)
+    reel.replaceChildren(canvas)
+  })
+}
+function prepareArt(){
+  const ids=Object.keys(names)
+  const width=320,cell=192,pad=cell/4
+  const defs=document.querySelector('body>svg defs').outerHTML
+  const sheet='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+(cell*ids.length)+'">'+defs+
+    ids.map((id,k)=>'<use href="#s'+id+'" x="6" y="'+(k*cell+2)+'" width="308" height="188"/>').join('')+'</svg>'
+  const image=new Image()
+  image.onload=()=>{
+    const base=surface(width,cell*ids.length)
+    const ctx=base.getContext('2d',{willReadFrequently:true})
+    if(!ctx)return
+    ctx.drawImage(image,0,0)
+    const cache=new Map()
+    for(let k=0;k<ids.length;k++){
+      // Do not switch away from the fallback if this browser failed to
+      // resolve an internal SVG reference in a standalone image.
+      let sample
+      try{sample=ctx.getImageData(0,k*cell+cell/2,width,1).data}catch{return}
+      if(!sample.some((v,n)=>n%4===3&&v>100))return
+      const sharp=surface(width,cell+pad*2)
+      sharp.getContext('2d').drawImage(base,0,k*cell,width,cell,0,pad,width,cell)
+      const frames=[sharp]
+      // Integrate a short vertical shutter exposure once, using premultiplied
+      // colour. Runtime draws a single cached sprite even at top speed.
+      for(const amount of [.055,.115,.198,.27]){
+        const out=surface(200,180)
+        const c=out.getContext('2d')
+        const samples=16
+        c.globalCompositeOperation='lighter'
+        c.globalAlpha=1/samples
+        for(let j=0;j<samples;j++){
+          const x=j/(samples-1)*2-1
+          const shift=60*amount*x*(.56+.44*x*x)
+          c.drawImage(sharp,0,shift,200,180)
+        }
+        frames.push(out)
+      }
+      cache.set(ids[k],frames)
+    }
+    for(const [id,frames] of cache)artwork.set(id,frames)
+    resizeDrums()
+  }
+  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sheet)
+}
+prepareArt()
+const drumObserver=new ResizeObserver(resizeDrums)
+drumObserver.observe(reels[0])
 function describe(i){
   reels[i].setAttribute('aria-label',['左','中','右'][i]+' '+[0,1,2].map(r=>names[at(i,state.pos[i]+r)]).join('・'))
 }
@@ -911,7 +1029,7 @@ function restore(){
   busy=stoppable=early=false
   highlight(null)
   tracks.forEach((t,i)=>{
-    t.loop?.cancel();t.loop=null
+    t.velocity=0
     t.stop=null;t.moving=false
     reels[i].classList.remove('rotating')
     showPosition(i,state.pos[i]);describe(i)
@@ -965,22 +1083,30 @@ function drawRole(){
   }
   return p<.15?'R':p<.28?'G':p<.37?'C':p<.38?'L':p<.384?'S':'miss'
 }
+// Start each motor from rest. Small differences in the ramp lengths offset
+// the paper gaps without introducing drift or frame-rate dependent motion.
 function startReel(i){
   const t=tracks[i]
-  // Loop an already rendered strip on the compositor. The extra three symbols
-  // make the last and first frames identical at the wrap point.
-  if(!reduced.matches){
-    const duration=N*1000/speed
-    t.loop=t.el.animate([
-      {transform:'translate3d(0,'+(-N*100/(N+3))+'%,0)'},
-      {transform:'translate3d(0,0%,0)'}
-    ],{duration,iterations:Infinity,easing:'linear'})
-    t.loop.currentTime=wrap(-t.pos)*1000/speed
-  }
-  tracks[i].moving=true
-  tracks[i].stop=null
+  t.start=performance.now()
+  t.origin=t.pos
+  t.ramp=(1.35+i)/speed
+  t.moving=true
+  t.velocity=0
+  t.stop=null
   reels[i].classList.add('rotating')
   reels[i].setAttribute('aria-label','回転中')
+  if(!frame&&!reduced.matches)frame=requestAnimationFrame(animate)
+}
+function positionAt(t,now){
+  const elapsed=Math.max(0,(now-t.start)/1000)
+  const r=t.ramp
+  if(elapsed<r){
+    const u=elapsed/r
+    t.velocity=speed*u*(2-u)
+    return t.origin-speed*r*u*u*(1-u/3)
+  }
+  t.velocity=speed
+  return t.origin-speed*(elapsed-r/3)
 }
 function spin(){
   if(sync()||busy)return
@@ -1030,46 +1156,64 @@ lever.onpointerup=lever.onpointercancel=()=>{dragY=null}
 function animate(now){
   frame=0
   tracks.forEach((t,i)=>{
-    if(!t.moving||!t.stop)return
-    const {to,distance,time}=t.stop
-    // Coast, brake over the last symbol, then settle against the detent.
-    // Keep a long draw-in responsive, with the same final braking speed.
-    const duration=Math.min(state.bonus?165:215,85+distance*18)
-    const fraction=Math.max(0,(now-time)/duration)
-    const travel=reduced.matches?distance+3:fraction*(distance+2.6)
-    const tail=travel-distance
-    if(tail>2.6){
+    if(!t.moving)return
+    if(!t.stop){
+      if(!reduced.matches){
+        const p=positionAt(t,now)
+        showPosition(i,p,t.velocity)
+      }
+      return
+    }
+    const {to,distance,time,v,coast,brake,extra}=t.stop
+    const elapsed=Math.max(0,(now-time)/1000)
+    const left=coast+brake-elapsed
+    if(reduced.matches||left<=-.044){
       t.moving=false
+      t.velocity=0
       reels[i].classList.remove('rotating')
       state.pos[i]=to;showPosition(i,to);describe(i)
       note(145,.085,0,'triangle',.33,54)
-    }else if(tail>1){
-      showPosition(i,to-.065*Math.sin((tail-1)*Math.PI/1.6))
+    }else if(elapsed<coast){
+      // A shallow, bounded speed curve on long pulls replaces fast jumps.
+      // It joins the regular spin and the braking phase at identical speeds.
+      const u=elapsed/coast
+      const travel=elapsed*v+extra*u*u*(3-2*u)
+      t.velocity=v+6*extra*u*(1-u)/coast
+      showPosition(i,to+distance-travel,t.velocity)
+    }else if(left>0){
+      // Constant-speed entry, smooth deceleration and zero velocity at lock.
+      const q=left/brake
+      t.velocity=v*q*q*(3-2*q)
+      showPosition(i,to+v*brake*q*q*q*(1-q/2),t.velocity)
     }else{
-      showPosition(i,to+(tail< -1?-tail:(1-tail)**2/4))
+      t.velocity=0
+      const u=-left/.044
+      showPosition(i,to-.028*Math.sin(Math.PI*u)**2)
     }
   })
-  if(tracks.some(t=>t.moving&&t.stop))frame=requestAnimationFrame(animate)
+  if(tracks.some(t=>t.moving&&(!reduced.matches||t.stop)))frame=requestAnimationFrame(animate)
   else if(tracks.every(t=>!t.moving))finish()
 }
 function stop(i){
   if(sync()||buttons[i].disabled)return
   const t=tracks[i]
-  if(t.loop){
-    const phase=Number(t.loop.currentTime)
-    if(Number.isFinite(phase))showPosition(i,-phase*speed/1000)
-    t.loop.cancel();t.loop=null
-  }
+  const time=performance.now()
+  if(!reduced.matches)t.pos=wrap(positionAt(t,time))
   // Select the nearest reachable stop for this reel, retaining every
   // compatible choice for the reels the player has yet to stop.
-  const distanceTo=target=>1+wrap(t.pos-target-1)
+  const minimum=reduced.matches?0:Math.max(.42,t.velocity*.023)
+  const distanceTo=target=>minimum+wrap(t.pos-target-minimum)
   let distance=Infinity,to
   for(const candidate of candidates){
     const d=distanceTo(candidate.pos[i])
     if(d<distance){distance=d;to=candidate.pos[i]}
   }
   candidates=candidates.filter(c=>c.pos[i]===to)
-  t.stop={to,distance,time:performance.now()}
+  const v=Math.max(speed*.72,t.velocity)
+  const brake=Math.min(.076,2*distance/v)
+  const extra=Math.max(0,distance-4)*.22
+  const coast=Math.max(0,(distance-extra)/v-brake/2)
+  t.stop={to,distance,time,v,brake,coast,extra}
   if(!frame)frame=requestAnimationFrame(animate)
   state.round.stops[i]=to
   save()
