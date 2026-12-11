@@ -1,0 +1,77 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lucky Pop! | スロット</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(#22635825 1.3px,transparent 1.6px) 0 0/17px 17px,#a9e6d6;color:#163846;font:bold 15px Arial,sans-serif;display:grid;place-items:center;min-height:100svh;padding:18px 0}main{width:min(94vw,570px,64vh);container-type:inline-size}nav,footer,.meter,.controls,.row{display:flex;align-items:center;justify-content:space-between}nav{margin-bottom:3cqw;font-size:2.7cqw;letter-spacing:.1em}button{font:inherit;color:inherit;cursor:pointer;background:none;border:none;touch-action:manipulation}nav button,dialog button{background:#fff9df;border:2px solid;border-radius:30px;padding:1.2cqw 2cqw;letter-spacing:0}section{border: .85cqw solid;border-radius:9cqw 9cqw 6cqw 6cqw;background:#fff4cc;box-shadow:inset 0 -2cqw #e4c58d,0 1.6cqw #16495a,0 3.5cqw 0 #23736a33;padding:2.6cqw 4cqw 5cqw}
+header{position:relative;border:.7cqw solid;border-radius:6cqw;background:#ff645f;padding:2.6cqw;box-shadow:inset 0 -1cqw #db3950}
+header:before,header:after{content:"";position:absolute;left:4%;width:92%;height:2.6cqw;background:radial-gradient(circle,#ffffdb 23%,#ffcc51 28%,transparent 40%) center/5cqw 100%;top:0}header:after{top:auto;bottom:.25cqw}
+h1{background:#173947;border-radius:4cqw;margin:0;text-align:center;font:italic 1000 11cqw/1.38 Georgia,serif;letter-spacing:-.07em;color:#fff6d2;text-shadow:0 .65cqw #f45158;white-space:nowrap}h1 span{color:#ffda4f}h1 i{font:normal 6cqw Arial;color:#62ebcb;vertical-align:middle;text-shadow:none}
+.meter{padding:2cqw 0;gap:2cqw;text-align:center;font-size:2.3cqw;letter-spacing:.12em}.meter div{flex:1}.meter b{display:block;background:#132f38;color:#ffdc63;font:bold 5cqw monospace;letter-spacing:.1em;padding:.4cqw;border-radius:1.5cqw;margin-top:.6cqw;text-shadow:0 0 7px #ffbd3477}
+#window{display:flex;border:1.2cqw solid;border-radius:3cqw;overflow:hidden;background:white;position:relative;box-shadow:0 1cqw #d6b780}
+.reel{flex:1;height:45cqw;overflow:hidden}.reel+.reel{border-left:.65cqw solid}.strip div{height:15cqw;display:grid;place-items:center}.strip div:nth-child(2){background:#fff6d3}svg{height:14cqw;width:23cqw;filter:drop-shadow(0 .5cqw #16384624)}
+#window:after,#window:before{content:"";position:absolute;inset:0;background:linear-gradient(#18334355,transparent 22%,transparent 78%,#18334355);pointer-events:none}#window:before{top:33.333%;bottom:33.333%;background:none;border-block:.5cqw solid #ff6962;z-index:1}
+.run .strip{animation:roll .22s linear infinite;filter:blur(2px)}@keyframes roll{from{transform:translateY(-50%)}}
+.controls{justify-content:space-around;margin:3cqw 0 4cqw}.controls button,#spin{border:.65cqw solid #153443;border-radius:50%;height:12cqw;width:17cqw;background:#ff615f;color:white;text-shadow:0 .35cqw #ad2741;font:900 3.4cqw Arial;box-shadow:inset 0 .9cqw #ffaaa0,0 1.2cqw #ba3047,0 1.9cqw #153443}
+button:disabled{cursor:default}.controls button:enabled{background:#ff384d;outline:.7cqw solid #ffda50;outline-offset:1.4cqw}button:enabled:active{transform:translateY(.7cqw)}
+#spin{background:#ffcf39;color:#183343;text-shadow:none;border-radius:4cqw;width:59cqw;height:13cqw;box-shadow:inset 0 1cqw #ffed97,0 1.2cqw #e99225,0 1.9cqw #153443;font:italic 1000 6cqw Arial}#spin small{font:900 2.6cqw Arial;vertical-align:middle}#spin:disabled{filter:saturate(.3)}
+#lamp{background:#243b50;color:#8394a7;border:.7cqw solid #142f3c;border-radius:50%;width:28cqw;text-align:center;font:italic 1000 4cqw/1 Arial;padding:2cqw 0;transform:rotate(-7deg);box-shadow:inset 0 1cqw #ffffff20}#lamp.on{background:#ad41ff;color:white;text-shadow:0 0 8px white;box-shadow:0 0 25px #ed50ff}
+footer{margin-top:5cqw;justify-content:center;font-size:3cqw}dialog{border:4px solid;border-radius:22px;color:inherit;background:#fff7dc;width:min(90vw,380px);line-height:1.7}dialog::backdrop{background:#102c38aa}dialog button{float:right;padding:4px 14px}h2{margin:0}
+</style>
+<main><nav><strong>★ POP ARCADE</strong><div><button id=sound>♪ 音 OFF</button> <button onclick="rules.showModal()">？ 遊び方</button></div></nav>
+<section><header><h1><i>✦</i> Lucky <span>Pop!</span> <i>✦</i></h1></header>
+<div class=meter><div>CREDIT<b id=credit>100</b></div><div>BET<b>3</b></div><div>PAYOUT<b id=pay>0</b></div></div>
+<div id=window></div><div class=controls><button disabled>STOP</button><button disabled>STOP</button><button disabled>STOP</button></div>
+<div class=row><div id=lamp>✦<br>LUCKY!</div><button id=spin>SPIN <small>▶ 3枚</small></button></div></section>
+<footer aria-live=polite>SPIN を押してスタート！</footer></main>
+<dialog id=rules><button onclick="rules.close()">閉じる</button><h2>遊び方</h2><p>3枚で回転。好きな順に STOP を押し、中央のラインに同じ絵柄が3つ並ぶと当たり！ 結果は回転開始時に抽選されます。</p>
+赤7　100枚（ランプ点灯）<br>BAR　30枚<br>チェリー　15枚<br>ベル　10枚<br>ブドウ　6枚<br>レモン　3枚
+<p>スペースキーで回転・順次停止。数字キー 1〜3 で個別停止。残りが3枚未満になると100枚で再スタートできます。</p>ゲーム専用の架空のコインです。</dialog>
+<script>
+const $=s=>document.querySelector(s), buttons=[...document.querySelectorAll('.controls button')]
+const art=[
+'<path fill="#ff374e" d="M17 6H87L84 19Q57 45 56 66H28Q35 41 61 23H32L28 32H12Z"/><path stroke="white" d="M24 12H73" />',
+'<rect x="4" y="12" width="92" height="48" rx="7" fill="#173444"/><text x="50" y="49" text-anchor="middle" fill="white" stroke="none" font-family="Arial" font-size="35" font-weight="900">BAR</text>',
+'<path fill="none" d="M28 44Q50 32 55 6L69 49"/><path fill="#50d78a" d="M55 8Q30 -4 20 22Q42 25 55 8Z"/><g fill="#ff3654"><circle cx="30" cy="47" r="17"/><circle cx="67" cy="51" r="16"/></g><path stroke="white" d="M22 43l4 -4M60 47l4 -4"/>',
+'<g fill="#ffc732"><circle cx="50" cy="10" r="7"/><circle cx="50" cy="57" r="10"/><path d="M15 56Q27 44 27 32A23 21 0 0 1 73 32Q73 45 85 56Z"/></g><path stroke="white" d="M37 33Q37 25 44 22"/>',
+'<path fill="#4cda89" d="M50 18Q52 -3 81 5Q75 23 50 18Z"/>'+[[50,55],[38,39],[62,39],[26,23],[50,23],[74,23]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12" fill="#a577ff"/><circle cx="${x-3}" cy="${y-4}" r="3" stroke="none" fill="white"/>`).join(''),
+'<path fill="#ffde35" d="M15 41Q19 11 61 14L81 10L84 30Q80 59 39 61L17 64Z"/><path stroke="white" d="M28 38Q35 26 48 25"/><path fill="#46ca80" d="M62 16Q36 19 31 3Q54 0 62 16Z"/>'
+].map(a=>'<svg viewBox="0 0 100 72" stroke="#183444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'+a+'</svg>')
+const reels=buttons.map(()=>$('#window').appendChild(document.createElement('div')))
+function draw(i,ids){
+ const r=reels[i];r.className='reel'
+ r.innerHTML='<div class="strip">'+ids.concat(ids).map(n=>'<div>'+art[n]+'</div>').join('')+'</div>'
+}
+draw(0,[4,2,3]);draw(1,[3,0,4]);draw(2,[5,4,2])
+let coins=100,left=0,result,ctx,audible=false
+const spin=$('#spin'),msg=$('footer'),rand=()=>Math.floor(Math.random()*6)
+function tone(f,t=0){
+ if(!audible)return
+ let o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+t
+ o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.001,s+.24);o.start(s);o.stop(s+.25)
+}
+$('#sound').onclick=e=>{ctx??=new AudioContext();ctx.resume();audible=!audible;e.target.textContent='♪ 音 '+(audible?'ON':'OFF');tone(700)}
+spin.onclick=()=>{
+ if(coins<3){coins=100;spin.innerHTML='SPIN <small>▶ 3枚</small>';$('#credit').textContent=100;$('#pay').textContent=0;msg.textContent='SPIN を押してスタート！';return}
+ coins-=3;$('#credit').textContent=coins;$('#pay').textContent=0
+ left=3;spin.disabled=true;$('#lamp').className='';tone(320);tone(480,.08)
+ let p=Math.random(),win=[.01,.025,.055,.115,.215,.335].findIndex(v=>p<v)
+ result=win>=0?[win,win,win]:[rand(),rand(),rand()]
+ if(win<0&&new Set(result).size===1) result[2]=(result[2]+1)%6
+ buttons.forEach((b,i)=>{b.disabled=false;reels[i].classList.add('run')})
+ msg.textContent='STOP でリールを止めよう！'
+}
+buttons.forEach((b,i)=>b.onclick=()=>{
+ b.disabled=true;tone(220+i*80);let n=result[i]
+ draw(i,[(n+1+rand()%5)%6,n,(n+1+rand()%5)%6])
+ if(--left)return
+ let prize=new Set(result).size===1?[100,30,15,10,6,3][n]:0
+ coins+=prize;$('#credit').textContent=coins;$('#pay').textContent=prize;spin.disabled=false
+ msg.textContent=prize?(n?'当たり！':'★ BIG BONUS！')+' ＋'+prize+'枚':'もう一度チャレンジ！'
+ if(prize)[523,659,784,1047].forEach((f,j)=>tone(f,.1+j*.1))
+ if(prize&&n===0)$('#lamp').className='on'
+ if(coins<3){spin.textContent='再スタート';msg.textContent='コイン不足です。100枚で再スタート！'}
+})
+document.onkeydown=e=>{
+ if($('#rules').open||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)(left?buttons.find(b=>!b.disabled):spin).click()}
+ else if(!e.repeat)buttons[+e.key-1]?.click()
+}
+</script></html>
