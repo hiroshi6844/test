@@ -4648,7 +4648,7 @@ const Direction={
   chargeResult(t){
     if(!t.boost&&!t.special)return;
     const label=t.special||'＋'+t.boost+'G';
-    this.channel(['選択確定　','充填完了　','限界突破　'][t.style]+label,t.special||t.boost>=100?4:t.boost>=50?3:2);
+    this.channel(label,t.special||t.boost>=100?4:t.boost>=50?3:2);
     if(t.style===0){
       const list=[...cfg.normal.boostG.map(x=>'＋'+x+'G'),'CZ','CORE'],i=list.indexOf(label);
       const pick=offset=>list[(i+offset+list.length)%list.length];
@@ -4660,7 +4660,7 @@ const Direction={
       const ratio=t.special?100:[30,45,60,75,90,100][index];
       $('channel').innerHTML='<div class="powerLock" style="--fill:'+ratio+'%"><b>'+ratio+'%　'+label+'</b></div>';
     }
-    if(t.style===2)this.channel('限界突破　'+this.hits+' HIT　'+label,4);
+    if(t.style===2)this.channel(this.hits+' HIT　'+label,4);
   },
   // The splash covers the committed view until a deliberate reveal. No second game draw.
   curtain(title,msg,win=false){
@@ -4725,9 +4725,9 @@ const Direction={
         const added=(t.direct+t.boost)*t.factor;
         const detail=added?'　＋'+added+'G':'';
         const title=m.state===2?'ゲート開放':m.state===4?'CORE BONUS':api.names[m.state];
-        const source=['パネル確定','エネルギー解放','限界突破'][t.style];
-        const name=source?source+'　'+(t.special?t.special+' 直撃':'＋'+t.boost*t.factor+'G'):t.factor===5&&m.role>=8?'5倍速':'CHANCE ZONE';
-        openResult([name,title,(m.state===2?gateHints[m.kind]:'直撃！')+(!source||t.direct?detail:''),'nova']);return true;
+        const fromBoost=t.style!=null;
+        const name=fromBoost?(t.special?t.special+' 直撃':'＋'+t.boost*t.factor+'G'):t.factor===5&&m.role>=8?'5倍速':'CHANCE ZONE';
+        openResult([name,title,(m.state===2?gateHints[m.kind]:'直撃！')+(!fromBoost||t.direct?detail:''),'nova']);return true;
       }
       return false;
     }
@@ -4740,11 +4740,11 @@ const Direction={
     const card=(ms,k,title,sub,tone='lock',color)=>add(ms,()=>{NormalScreen.card(k,title,sub,color);cue(tone)});
     const advanced=old.meter+t.factor;
     if(t.direct)add(930,()=>{
-      this.endCut();NormalScreen.fly(t.direct,t.factor,'直接加算');
+      this.endCut();NormalScreen.fly(t.direct,t.factor);
       this.counting(advanced,advanced+t.factor*t.direct,755);
     });
     if(t.boost)add(1060,()=>{
-      this.endCut();NormalScreen.fly(t.boost,t.factor,['パネル確定','エネルギー解放','限界突破'][t.style]);
+      this.endCut();NormalScreen.fly(t.boost,t.factor);
       this.chargeResult(t);this.counting(advanced+t.factor*t.direct,m.meter,780);
     });
     if(t.special)add(1030,()=>{
@@ -4975,10 +4975,10 @@ const NormalScreen={
   bet(){Direction.bet(machine)},
   press(){return Direction.press()},
   phase(next,part){Direction.spin(next,part)},
-  fly(amount,mult,source){
+  fly(amount,mult){
     const val=amount*mult;
     const color=val>=100?'#ffd341':val>=50?'#ff264a':val>=30?'#2fff97':val>=20?'#29b5ff':'#efffff';
-    this.card(source,'＋'+val+' G',amount+(mult>1?' × '+mult+' 倍速':' G 加算'),color);
+    this.card('','＋'+val+' G','',color);
     jackpot.dataset.feature='add';
     Staging.light(color);
     jackpot.classList.toggle('grand',val>=100);
@@ -5006,7 +5006,7 @@ const NormalScreen={
     jackpot.getAnimations().forEach(a=>a.cancel());
     delete jackpot.dataset.feature;
     jackpot.classList.remove('grand');jackpot.hidden=false;jackpot.style.setProperty('--glow',color);
-    jackpot.innerHTML='<small>'+k+'</small><strong>'+title+'</strong><em>'+sub+'</em>';
+    jackpot.innerHTML=(k?'<small>'+k+'</small>':'')+'<strong>'+title+'</strong>'+(sub?'<em>'+sub+'</em>':'');
   },
   finish(old,m){return Direction.result(old,m)}
 };
