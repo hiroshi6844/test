@@ -696,6 +696,107 @@ canvas#drift{margin:0}
 #channel .powerLock{background:linear-gradient(90deg,#4cd1ff,#ffbf00 60%,#ff4050) left center/var(--fill) 100% no-repeat,#11203c}
 #world #boostPlay[data-style="1"] #powerBar i.lit{box-shadow:0 0 .9cqw #2df}
 #world:has(#award:not([hidden])) #channel{z-index:4}
+
+/* Separate lamp housing above the three AT indicators. */
+#dataCounter{
+ --rim:#a7a6bb;--led:#ff2546;
+ position:relative;display:block;width:100%;padding:.83cqw 3.8cqw;margin:0 0 1.2cqw;
+ color:white;background:linear-gradient(180deg,#424452,#b6bac9 5%,#1a1924 10%,#090915 39%,#343343 54%,#11111e 90%,#626478 94%,#12121a);
+ border:.18cqw solid #0a0911;border-radius:2cqw 2cqw 1.3cqw 1.3cqw;
+ box-shadow:0 .48cqw 0 #07060d,inset 0 0 0 .16cqw var(--rim);min-height:0;
+ font-weight:700;line-height:1.05;white-space:nowrap;user-select:none
+}
+#dataCounter:disabled{opacity:1}
+#dataCounter:hover{filter:brightness(1.08)}
+#dataCounter:before,#dataCounter:after{
+ content:'';position:absolute;inset:9% auto 9% 1.1%;width:1.96%;
+ clip-path:polygon(0 0,100% 8%,100% 92%,0 100%,31% 50%);
+ background:repeating-linear-gradient(#18081933 0 .45cqw,#030314aa .49cqw .74cqw),linear-gradient(var(--led),#fff 45%,var(--led) 85%);
+ box-shadow:inset 0 0 .65cqw var(--led)
+}
+#dataCounter:after{left:auto;right:1.1%;scale:-1 1}
+#cabinet:is([data-state="3"],[data-state="4"],[data-state="5"],[data-state="6"]) #dataCounter:enabled{--led:var(--light)}
+.counterFace{display:block;background:radial-gradient(#fff1 .45px,transparent .7px) 0 0/3px 3px,#050610;
+ box-shadow:inset 0 0 0 .2cqw #000,0 .14cqw .12cqw #9d9eb1,0 -.14cqw .2cqw #000;
+ border-radius:1.05cqw;overflow:hidden;padding:.75cqw 1.5cqw .55cqw}
+.dcCounts{display:grid;grid-template-columns:1.85fr repeat(4,1fr);align-items:stretch}
+.dcNumber{display:grid;justify-items:center;align-content:space-between;gap:.5cqw;min-width:0;padding-top:.15cqw;font-family:Arial,'Hiragino Kaku Gothic ProN',sans-serif}
+.dcNumber+.dcNumber{border-left:1px solid #353747}
+.dcNumber>span:first-child{font:900 clamp(11px,2.6cqw,18px)/1 Arial,sans-serif;letter-spacing:.045em}
+.dcNumber>span:last-child{display:block;width:72%;height:6.9cqw}
+.dcNumber svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .43cqw currentColor)}
+.dcGap{color:#ffde57}
+.dcGap>span:first-child{font-size:clamp(10px,2.3cqw,16px);color:#fff9cf;letter-spacing:.08em}
+.dcGap>span:last-child{width:87%;height:7.85cqw}
+.dcBB{color:#ff4058}
+.dcRB{color:#5eff9e}
+.dcAT{color:#50dfff}
+.dcCZ{color:#ce99ff}
+.dcFooter{display:flex;align-items:center;justify-content:space-between;gap:1.1cqw;
+ margin:.82cqw 0 0;border-top:1px solid #343642;padding:.6cqw .5cqw 0;
+ color:#bcc0d0;font-size:clamp(10px,2.15cqw,14px);font-weight:600}
+.dcFooter b{font:bold clamp(11px,2.65cqw,18px)/1 var(--digit);color:#f4fbff;font-variant-numeric:tabular-nums}
+.dcFooter .plus{color:#ffdd73}
+.dcFooter .negative{color:#9ecaff}
+.dcFooter svg{height:2.4cqw;width:1.9cqw;color:#ffc65d}
+.dcTrail{display:flex;align-items:center;gap:1.1cqw}
+#dcBars{display:flex;gap:.5cqw;height:3.65cqw;align-items:stretch}
+#dcBars i{display:block;width:1.6cqw;background:linear-gradient(to top,currentColor var(--height),#272b3b var(--height));mask:repeating-linear-gradient(to top,black 0 8%,transparent 8% 10%)}
+#dataCounter.dcLong .dcFooter b{font-size:clamp(9px,2.28cqw,16px)}
+#dataCounter.dcLong #dcBars i{width:1.1cqw}
+#cabinet.exhibit #dataCounter{display:none}
+@media(max-width:650px){
+ .dcCounts{grid-template-columns:1.95fr repeat(4,1fr)}
+ .dcNumber{padding-top:.55cqw;gap:.8cqw}
+ .dcNumber>span:last-child{width:77%;height:8cqw}
+ .dcGap>span:last-child{width:90%;height:8.8cqw}
+ .dcFooter{padding-top:1cqw;margin-top:1.1cqw}
+ .counterFace{padding:.85cqw 1.3cqw .94cqw}
+ #dataCounter{padding-block:1.13cqw;margin-bottom:1.6cqw}
+ #dcBars{height:4.4cqw}
+}
+#counterDetail{width:min(94vw,510px);max-height:92vh;max-height:92dvh;overscroll-behavior:contain;padding:0 18px 12px}
+#counterDetail::backdrop{backdrop-filter:blur(5px);background:#050614dc}
+body:has(#counterDetail[open]){overflow:hidden}
+.dcHeader{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1;padding:7px 0 4px;margin-bottom:12px;background:#13141f;border-bottom:2px solid #fc254b}
+.dcHeader .close{background:none;border:0;font-size:25px;padding:0;width:40px}
+#dcSummary,#dcRates{display:grid;text-align:center;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#dcSummary span{color:var(--sub);display:block;font-size:12px}
+#dcSummary b{font:700 16px/1.45 var(--digit)}
+#dcRates{grid-template-columns:repeat(4,minmax(0,1fr));padding-block:10px;background:#070710;border-radius:8px;margin-block:12px;gap:0;font-weight:850}
+#dcRates>div+div{border-left:1px solid #292a38}
+#dcRates b{display:block;font-size:18px}
+#dcRates small{font-size:11px;font-weight:600}
+#dcRates div>small{color:#e3e2f1}
+.dcPlot{font-weight:750}
+.dcPlot b{float:right;font:700 16px/1.3 var(--digit);color:var(--gold)}
+canvas#dcCurve{height:150px;margin-top:3px}
+.dcSwitch{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:12px}
+.dcSwitch button{font-size:13px;padding:0 4px}
+.dcSwitch button[aria-pressed=true]{color:#fff;border-color:#fa2753;background:#681d32}
+#dcHistory .scroll{max-height:205px;overflow:auto}
+#dcHistory thead{position:sticky;top:0;background:#161725}
+#dcHistory :is(td,th){padding:7px 6px;font-size:12px;text-align:center}
+#counterDetail p{color:var(--sub);font-size:12px;line-height:1.55;margin:12px 0 3px}
+#dcHistory p{text-align:center;padding:14px 0}
+@media(max-width:390px){
+ #counterDetail{padding-inline:10px}
+ #dcRates span{font-size:12px}
+ #dcRates small{font-size:10px}
+ #dcSummary b{font-size:14px}
+ #dcSummary span{font-size:11px}
+}
+/* Keep the counter, LCD and stops together on shorter screens. */
+@media(min-width:881px) and (max-height:1090px){
+ #play{max-width:clamp(950px,calc(78vh + 375px),1190px);margin-inline:auto;
+       grid-template-columns:minmax(0,clamp(510px,calc(78vh - 84px),755px)) minmax(320px,1fr)}
+}
+@media(max-width:600px) and (max-height:730px){
+ header:has(+ main #play:not([hidden])) .top{padding-top:4px}
+ header:has(+ main #play:not([hidden])) nav{margin-top:1px;height:40px}
+ main.wrap:has(#play:not([hidden])){margin-top:7px}
+ .machine:not(.exhibit) #space{aspect-ratio:2.65/1}
+}
 </style>
 <header>
  <div class="top wrap">
@@ -714,6 +815,23 @@ canvas#drift{margin:0}
     <button id="demoClose">終了</button>
    </div>
    <div class="machine" id="cabinet">
+   <button id="dataCounter" type="button" aria-haspopup="dialog" aria-controls="counterDetail" title="データカウンターを開く">
+    <span class="counterFace">
+     <span class="dcCounts">
+      <span class="dcNumber dcGap"><span>ボーナス間 <small>G</small></span><span id="dcGap"></span></span>
+      <span class="dcNumber dcBB"><span>BB</span><span id="dcBB"></span></span>
+      <span class="dcNumber dcRB"><span>RB</span><span id="dcRB"></span></span>
+      <span class="dcNumber dcAT"><span>AT</span><span id="dcAT"></span></span>
+      <span class="dcNumber dcCZ"><span>CZ</span><span id="dcCZ"></span></span>
+     </span>
+     <span class="dcFooter">
+      <span class="dcTrail">履歴<span id="dcBars" aria-hidden="true"></span></span>
+      <span>総G <b id="dcTotal"></b></span>
+      <span>差枚 <b id="dcNet"></b></span>
+      <svg viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2 9 9 2 16" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+     </span>
+    </span>
+   </button>
    <div id="crown" role="img" aria-label="上位ATランプ">
      <div class="blade"><i></i></div>
      <div id="crests"></div>
@@ -903,6 +1021,15 @@ canvas#drift{margin:0}
 </section>
 <footer>AXIOM &nbsp; / &nbsp; 独自の確率モデル &nbsp; · &nbsp; <button id="info">初代（2022年）の参考値・出典と相違点</button></footer>
 </main>
+<dialog id="counterDetail" aria-labelledby="dcTitle">
+ <div class="dcHeader"><h2 id="dcTitle">データカウンター</h2><button class="close" aria-label="データカウンターを閉じる">×</button></div>
+ <div id="dcSummary"></div>
+ <div id="dcRates"></div>
+ <div class="dcPlot"><div>差枚グラフ <b id="dcPlotValue"></b></div><canvas id="dcCurve" height="150" aria-label="手動遊技の差枚推移"></canvas></div>
+ <div class="dcSwitch"><button type="button" id="dcBonusTab" aria-pressed="true">ボーナス履歴</button><button type="button" id="dcAtTab" aria-pressed="false">AT履歴</button></div>
+ <div id="dcHistory"></div>
+ <p>ボーナス間と各確率の集計には、通常・前兆・CZ・再起動の実ゲーム数を使います。液晶の加算分は含みません。履歴ランプは左が最新で、赤がBB、緑がRBです。100Gごとに1段、最大10段で表示します。</p>
+</dialog>
 <dialog id="reelGuide" aria-labelledby="reelHeading">
  <div class="guideTitle"><span aria-hidden="true">AXIOM</span><h2 id="reelHeading">リール配列</h2><button class="close" aria-label="配列表を閉じる">×</button></div>
  <div id="stripTable" role="table" aria-label="左・中・右リールの20番から1番まで"></div>
@@ -2622,10 +2749,11 @@ const show=(id,text)=>$(id).textContent=text;
 function rows(id,data){
   $(id).innerHTML=data.map(([k,n,u=''])=>'<div><span>'+k+'</span><b>'+n+' <small>'+u+'</small></b></div>').join('');
 }
-function display(){
+function display(deferCounter=false){
   if(demo.active)return;
   const m=machine,s=m.s,q=m.state;
   lcd(m);NormalScreen.draw(m);
+  if(!deferCounter)DataCounter.render(m);
   const active=['bet','spin','auto'].includes(phase);
   show('credit',fmt(opt.credit+s.net-(active?3:0)));
   show('stake',active||m.replay?'3':'0');
@@ -2659,7 +2787,7 @@ function sample(){
   if(points.length>1400){points=points.filter((_,i)=>!(i%2));spacing*=2}
 }
 function settle(){
-  phase='idle';display();reveal(before,machine);
+  phase='idle';display(true);reveal(before,machine);DataCounter.render(machine);
 }
 function pause(){
   clearTimeout(timer);task=null;
@@ -2670,7 +2798,7 @@ function reset(){
   if(demo.active)exitDemo();
   clearTimeout(pullTimer);$('lever').classList.remove('pulled');
   clearTimeout(timer);task=null;pending=null;phase='idle';spacing=1;manualDD=peak=0;points=[[0,0]];
-  Journal.reset();clearScene();stopVoices();SoundManager.stop();NormalScreen.mash=0;before=null;
+  Journal.reset();clearScene();DataCounter.reset();stopVoices();SoundManager.stop();NormalScreen.mash=0;before=null;
   machine=new api.Machine(cfg,opt.level,opt.seed,opt.change);
   machine.watch=true;
   $('change').innerHTML=icon('gear')+'設定 '+opt.level;
@@ -3002,6 +3130,7 @@ function hideBurst(){
 function clearScene(){
   NormalScreen.clear();lightReset();deck.classList.remove('ribbon');reels.forEach(r=>r.classList.remove('locked'));
   hideBurst();$('telemetry').hidden=true;$('guideOrder').hidden=true;
+  if(DataCounter.panel.disabled&&machine)DataCounter.render(machine);
 }
 function flash(top,big,bottom,kind='win'){
   const banner=$('burst');banner.hidden=false;banner.dataset.kind=kind;banner.dataset.size=big.length>10?'long':'';
@@ -3044,7 +3173,7 @@ function openResult(data){
   if($('space').classList.contains('eclipse')&&!task){
     clearTimeout(blackoutTimer);box.classList.remove('dark');$('space').classList.remove('eclipse');
   }
-  hideBurst();promptLine();
+  hideBurst();DataCounter.render(machine);promptLine();
   const [a,b,c,chord]=data;
   const shot=data.shot;
   flash(a,b,c);
@@ -4258,9 +4387,9 @@ const Direction={
     }else{
       this.curtain(win?'ゲート確保　／　ブースト消化へ':'通信途絶',win?'突入待機':ScriptBook.reject[story],win);
       cue(win?'prize':'lose');
-      NormalScreen.after(870,()=>{$('decide').hidden=true;delete deck.dataset.veil});
+      NormalScreen.after(870,()=>{$('decide').hidden=true;delete deck.dataset.veil;DataCounter.render(machine)});
     }
-    promptLine();
+    DataCounter.render(machine);promptLine();
   },
   final(t){
     const win=!!t.success,revive=!!t.revive;
@@ -4633,6 +4762,95 @@ for(const b of all('#caseList button'))b.onclick=()=>{
   $('cases').open=false;startRoute(b.value);deck.scrollIntoView({block:'start'});
 };
 for(const b of all('#routeLinks button'))b.onclick=()=>{$('options').close();startRoute(b.value)};
+
+'use strict';
+// A read-only view of the settled manual session, including warm-up games in seeded starts.
+const DataCounter={
+  panel:$('dataCounter'),modal:$('counterDetail'),last:null,lights:[],tab:'bonus',
+  codes:['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'],
+  // Shared seven-segment geometry, drawn at the native screen resolution.
+  digit(symbol,i){
+    const active=this.codes[Number(symbol)]||'';
+    const paths=['M3 0h12l-3 3H6z','M16 1v12l-1.6 1.6-1.6-1.6V4z','M16 29V17l-1.6-1.6-1.6 1.6v9z',
+        'M3 30h12l-3-3H6z','M2 29V17l1.6-1.6L5.2 17v9z','M2 1v12l1.6 1.6L5.2 13V4z','M3.9 15l1.7-1.5h6.8l1.7 1.5-1.7 1.5H5.6z'];
+    return '<g transform="translate('+i*19+' 0)">'+paths.map((d,k)=>'<path d="'+d+'" opacity="'+(active.includes('abcdefg'[k])?1:.098)+'"/>').join('')+'</g>';
+  },
+  number(id,n,digits){
+    const el=$(id),key=String(n);
+    if(el.dataset.value===key)return;
+    el.dataset.value=key;
+    const padded=key.padStart(digits,' ');
+    el.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+(19*padded.length)+' 30" preserveAspectRatio="none" fill="currentColor">'+Array.from(padded,(ch,i)=>this.digit(ch===' '?'_':ch,i)).join('')+'</svg>';
+  },
+  reset(){
+    this.last=null;
+    for(const anim of this.lights)anim.cancel();
+    this.lights=[];
+    if(this.modal.open)this.modal.close();
+  },
+  render(m){
+    if(demo.active)return;
+    // Keep the previous reading behind PUSH and revival reveals.
+    this.panel.disabled=!!queuedResult||deck.dataset.veil==='closed';
+    if(this.panel.disabled)return;
+    const s=m.s,last=this.last;
+    if(last&&last.g===s.g&&last.cz===s.cz&&last.core===s.core&&last.pulse===s.pulse&&last.at===s.at&&last.gap===m.gap&&last.net===s.net)return;
+    this.number('dcGap',m.gap,4);
+    for(const [field,key] of [['dcBB','core'],['dcRB','pulse'],['dcAT','at'],['dcCZ','cz']]){
+      this.number(field,s[key],2);
+      if(last&&last[key]<s[key]&&s.g-last.g<=1&&speedFactor()&&!reduced.matches){
+        this.lights=this.lights.filter(a=>a.playState==='running');
+        this.lights.push($(field).parentElement.animate([
+          {boxShadow:'inset 0 0 1.9em currentColor',filter:'brightness(1.9)'},
+          {boxShadow:'inset 0 0 0 transparent',filter:'brightness(1)'}
+        ],720/speedFactor()));
+      }
+    }
+    if(!last||s.bonus!==last.bonus){
+      $('dcBars').innerHTML=Array.from({length:10},(_,i)=>{
+        const row=m.h.bonus.at(-1-i),steps=row?Math.min(10,Math.ceil(row[2]/100)):0;
+        return '<i class="'+(!row?'':row[3]==='CORE'?'dcBB':'dcRB')+'" style="--height:'+steps*10+'%"></i>';
+      }).join('');
+    }
+    show('dcTotal',fmt(s.g));show('dcNet',signed(s.net));
+    $('dcNet').className=s.net<0?'negative':s.net>0?'plus':'';
+    this.panel.classList.toggle('dcLong',Math.max(s.g,Math.abs(s.net))>=100000);
+    this.panel.setAttribute('aria-label','データカウンター　ボーナス間'+m.gap+'G　BB '+s.core+'　RB '+s.pulse+'　AT '+s.at+'　CZ '+s.cz+'　総回転'+s.g+'G　差枚'+signed(s.net)+'枚　詳細を開く');
+    this.last={g:s.g,bonus:s.bonus,net:s.net,core:s.core,pulse:s.pulse,cz:s.cz,at:s.at,gap:m.gap};
+  },
+  open(){
+    if(demo.active||this.panel.disabled)return;
+    if(task)pause();
+    if(this.panel.disabled)return;
+    const m=machine,s=m.s;
+    const entry=(k,v)=>'<div><span>'+k+'</span><b>'+v+'</b></div>';
+    const rate=n=>n?'1/'+fmt(s.base/n,1):'—';
+    $('dcSummary').innerHTML=[['総回転',fmt(s.g)+' G'],['ボーナス間',fmt(m.gap)+' G'],['最大ハマり',fmt(s.maxGap)+' G'],
+      ['合算（BB＋RB）',rate(s.bonus)],['AT間',fmt(m.atGap)+' G'],['CZ間',fmt(m.czGap)+' G']].map(x=>entry(...x)).join('');
+    $('dcRates').innerHTML=[['BB','革命',s.core],['RB','決戦',s.pulse],['AT','初当たり',s.at],['CZ','突入',s.cz]]
+      .map(([id,label,n])=>'<div class="dc'+id+'"><span>'+id+' <small>'+label+'</small></span><b>'+fmt(n)+'回</b><small>'+rate(n)+'</small></div>').join('');
+    show('dcPlotValue',signed(s.net)+' 枚');
+    this.history(this.tab);
+    this.modal.showModal();this.modal.scrollTop=0;
+    lineChart('dcCurve',manualCurve());
+  },
+  history(tab){
+    this.tab=tab;
+    const at=tab==='at',m=machine;
+    $('dcBonusTab').setAttribute('aria-pressed',String(!at));
+    $('dcAtTab').setAttribute('aria-pressed',String(at));
+    const rows=m.h[tab].slice().reverse();
+    const head=at?['開始G','終了G','セット','純枚']:['当たり','種別','間隔','総回転'];
+    const body=at?rows.map(([,start,end,sets,net])=>[fmt(start),fmt(end),fmt(sets),signed(net)]):
+      rows.map(([,g,gap,type],i)=>[fmt(m.s.bonus-i),type==='CORE'?'<b class="dcBB">BB</b>':'<b class="dcRB">RB</b>',fmt(gap)+' G',fmt(g)+' G']);
+    if(at&&m.set>0)body.unshift([fmt(m.start),'継続中',fmt(m.set),signed(m.earned)]);
+    $('dcHistory').innerHTML=body.length?table(head,body):'<p>まだ'+(at?'AT':'ボーナス')+'の履歴はありません。</p>';
+  }
+};
+DataCounter.panel.onclick=()=>DataCounter.open();
+$('dcBonusTab').onclick=()=>DataCounter.history('bonus');
+$('dcAtTab').onclick=()=>DataCounter.history('at');
+window.addEventListener('resize',()=>{if(DataCounter.modal.open)lineChart('dcCurve',manualCurve())});
 
 const reference=[[97.3,519,277],[98.3,516,275],[100.8,514,274],[103.2,507,269],[107.9,499,264],[114.9,490,258]];
 function sources(value='manual'){
