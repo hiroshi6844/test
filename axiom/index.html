@@ -943,6 +943,7 @@ canvas#dcCurve{height:150px;margin-top:3px}
 #world #cut[data-split=left]:after{box-shadow:inset 0 0 2cqw var(--edge)}
 #world #cut[data-design=story] #forward:not([hidden])~#subtitles{font-size:min(var(--size),4.75cqw);right:20%}
 #world #cut[data-design=day]~#channel{bottom:53%}
+#world #boostPlay[data-style="0"] #rotor b.bonusTile{font-size:2.7cqw;white-space:nowrap;align-content:center}
 </style>
 <header>
  <div class="top wrap">
@@ -2091,7 +2092,7 @@ const defaults={
 'use strict';
 // Pure simulation module. The same factory runs in the page, Worker and Node.
 function Axiom(){
-  const names=['通常時','前兆','ゲート CZ','PULSE ボーナス','CORE ボーナス','ORBIT RUSH','NOVA RUSH','継続判定','再起動抽選'];
+  const names=['通常時','前兆','ゲート CZ','決戦ボーナス','革命ボーナス','ORBIT RUSH','NOVA RUSH','継続判定','再起動抽選'];
   const roles=['ハズレ','リプレイ','ベル','弱チェリー','スイカ','チャンス目A','強チェリー','チャンス目B','共闘リプレイ','共闘ベル','共闘スイカ'];
   const N=0,W=1,CZ=2,P=3,B=4,A=5,U=6,J=7,R=8;
   function validate(p,base){
@@ -2900,6 +2901,9 @@ function read(form){
 }
 fields('manualOptions',false);fields('batchOptions',true);
 let cfg=defaults,opt=read('manualForm'),machine,points,spacing,phase,task,timer,manualDD,peak,age=0;
+// Keep historical engine records and queued claims compatible.
+const rewardName=key=>key==='CORE'?api.names[4]:key==='PULSE'?api.names[3]:key;
+const bonusRecord=([day,g,gap,kind])=>[day,g,gap,rewardName(kind)];
 let worker=null,results={},audio,muted=true;
 const stops=all('.stop'),reels=all('.reel');
 function sound(freq=450,win=false){
@@ -2944,7 +2948,7 @@ function display(deferCounter=false){
   $('delta').className=s.net<0?'negative':'';
   $('rate').innerHTML=s.bet?fmt(s.out/s.bet*100,2)+'<small> %</small>':'—<small> %</small>';
   rows('stats',[['総回転数',fmt(s.g),'G'],['通常時',fmt(s.normal),'G'],['CZ間実G / 液晶G',fmt(m.czGap)+' / '+fmt(m.meter),'G'],['ボーナス間',fmt(m.gap),'G'],['AT間',fmt(m.atGap),'G'],['所持メダル',fmt(opt.credit+s.net),'枚'],['総投入 / 払出',fmt(s.bet)+' / '+fmt(s.out),'枚']]);
-  rows('hits',[['CZ 回数 / 成功率',fmt(s.cz)+' / '+pct(s.wins,s.wins+s.loss)],['決戦相当  ·  PULSE',fmt(s.pulse),'回'],['革命相当  ·  CORE',fmt(s.core),'回'],['AT 初当たり',fmt(s.at),'回'],['上位AT 突入',fmt(s.upper),'回'],['DRIVE 発生',fmt(s.drive),'回']]);
+  rows('hits',[['CZ 回数 / 成功率',fmt(s.cz)+' / '+pct(s.wins,s.wins+s.loss)],['決戦ボーナス',fmt(s.pulse),'回'],['革命ボーナス',fmt(s.core),'回'],['AT 初当たり',fmt(s.at),'回'],['上位AT 突入',fmt(s.upper),'回'],['DRIVE 発生',fmt(s.drive),'回']]);
   rows('records',[['セット数',m.set],['AT残り',q===5||q===6?m.left:0,'G'],['AT獲得',fmt(m.earned),'枚'],['最高AT獲得',fmt(s.peakAT),'枚'],['最大ハマり',fmt(s.maxGap),'G'],['再遊技',fmt(s.replays),'回']]);
   $('trace').hidden=!$('debug').checked;
   $('bet').disabled=!!task||phase!=='idle'||m.replay;
@@ -3392,9 +3396,9 @@ function lcd(m){
     $('cells').innerHTML=Array.from({length:count},(_,i)=>'<i class="'+(i<Math.floor(lit)?'lit':'')+'"></i>').join('');
   }
   $('cabinet').className='machine'+(m.set?(active?' nova':' orbit'):q>=2&&q<=4?' bonus':'');
-  const title=[api.names[0],approach,'ゲート '+['α','β','γ'][m.kind],m.left?'PULSE BONUS':'突破戦','CORE BONUS','ORBIT RUSH','NOVA RUSH','継続判定','再起動ゾーン'][q];
+  const title=[api.names[0],approach,'ゲート '+['α','β','γ'][m.kind],m.left?'決戦ボーナス':'突破戦','革命ボーナス','ORBIT RUSH','NOVA RUSH','継続判定','再起動ゾーン'][q];
   show('mode',['NORMAL MODE','ALERT  /  '+(m.left<=3?'03':m.left<=10?'02':'01'),'GATE CHALLENGE',m.left?'BONUS  /  01':'FINAL ATTACK','BONUS  /  02','SET  '+String(m.set).padStart(2,'0'),'HYPER  /  SET '+m.set,'LINK CHECK','REBOOT'][q]);
-  show('state',title);$('state').className=title.length>8?'tight':'';
+  show('state',title);$('state').className=title.length>8||q===3||q===4?'tight':'';
   let counter='残り',value=m.left,unit='G',ratio=0,tip='',badge='';
   switch(q){
     case 0:
@@ -3518,7 +3522,7 @@ function outcome(old,m){
       'SET '+m.set+'　｜　'+m.left+' G 開始',promo||drive?'nova':'prize',true];
   }
   if(change&&q===0&&old.set)return ['RUSH RESULT',signed(old.earned)+' 枚',old.set+' セット終了','lose'];
-  if(change&&(q===3||q===4))return [old.q===2?'ゲート突破！':'BONUS',q===4?'CORE BONUS':'PULSE BONUS',q===4?cfg.charge+'枚を目指せ':'ベルを集めろ','prize',true];
+  if(change&&(q===3||q===4))return [old.q===2?'ゲート突破！':'BONUS',q===4?'革命ボーナス':'決戦ボーナス',q===4?cfg.charge+'枚を目指せ':'ベルを集めろ','prize',true];
   if(change&&q===2)return ['CHANCE ZONE','ゲート開放',gateHints[m.kind],'lock'];
   
   if(change&&q===7)return ['LINK CHECK','継続判定',m.left+'G でリンクを繋げ','break'];
@@ -3596,7 +3600,7 @@ $('push').onclick=()=>{
   if(queuedResult){openResult(queuedResult);return}
   hideBurst();sound(630);
   const m=machine,s=m.s;
-  $('telemetry').innerHTML='<b>航行記録　 /　設定 '+opt.level+'</b><span>総回転 '+fmt(s.g)+' G　｜　差枚 '+signed(s.net)+' 枚</span><span>CZ連敗 '+m.misses+' 回　｜　PULSE 連続 '+m.streak+' 回</span><span>ボーナス間 '+m.gap+' G　｜　AT間 '+m.atGap+' G</span>';
+  $('telemetry').innerHTML='<b>航行記録　 /　設定 '+opt.level+'</b><span>総回転 '+fmt(s.g)+' G　｜　差枚 '+signed(s.net)+' 枚</span><span>CZ連敗 '+m.misses+' 回　｜　決戦ボーナス 連続 '+m.streak+' 回</span><span>ボーナス間 '+m.gap+' G　｜　AT間 '+m.atGap+' G</span>';
   $('telemetry').hidden=!$('telemetry').hidden;promptLine();
   if($('telemetry').hidden&&machine.state===7&&(machine.replay||phase==='bet'))leverCall(machine.left);
 };
@@ -3661,8 +3665,8 @@ function routeMap(m){
   const count=q===8?p.returnG-m.left+1:m.set;
   const map=[
     [],['SIGNAL','前兆　残り '+m.left+'G'],['CHANCE','ゲート '+['α','β','γ'][m.kind]+'　残り '+m.left+'G'],
-    ['PULSE',m.left?'ベル '+(p.pulseBells-m.left)+' / '+p.pulseBells:'突破戦　残り '+(p.pulseG-m.battle)+'G'],
-    ['CORE',m.hold?'HOLD　残り '+m.hold+' ベル':'払出 '+m.paid+' / '+p.charge+' 枚'],
+    ['決戦ボーナス',m.left?'ベル '+(p.pulseBells-m.left)+' / '+p.pulseBells:'突破戦　残り '+(p.pulseG-m.battle)+'G'],
+    ['革命ボーナス',m.hold?'HOLD　残り '+m.hold+' ベル':'払出 '+m.paid+' / '+p.charge+' 枚'],
     ['ORBIT','SET '+count+'　残り '+m.left+'G'],['NOVA','SET '+count+'　残り '+m.left+'G'],
     ['LINK','判定　残り '+m.left+'G'],['REBOOT',count===p.returnG?'FINAL　最終ゲーム':'次回 '+count+' / '+p.returnG+'G']
   ][q];
@@ -3998,7 +4002,7 @@ function sequence(q,n,left,aim){
   const duel=q===3;
   const target=all('#guideOrder b').findIndex(el=>el.classList.contains('next')&&!el.classList.contains('off'));
   const instruction=target<0?'金翼を揃えろ！':(n===2?'最後は':n===1?'次は':'')+['左','中','右'][target]+'リールを停止！';
-  cinema.run({k:aim?'aim':duel?'duel':'cue',n,left,a:aim?'AXIOM  DRIVE':duel?'PULSE  ／  突破戦':'一閃チャレンジ',d:aim?instruction:n===2?'最終停止で決着！':duel?'機竜を撃破せよ！':'紋章を奪い取れ！'});
+  cinema.run({k:aim?'aim':duel?'duel':'cue',n,left,a:aim?'AXIOM  DRIVE':duel?'決戦ボーナス  ／  突破戦':'一閃チャレンジ',d:aim?instruction:n===2?'最終停止で決着！':duel?'機竜を撃破せよ！':'紋章を奪い取れ！'});
 }
 function stageSpin(m,next,n=0){
   if(!speedFactor())return;
@@ -4102,7 +4106,7 @@ function hitAudio(kind){
 // but never calls step(), reads the next role, or touches the stats/PRNG.
 const clips={
   drive:'金翼揃い ＋500G',link:'一閃チャレンジ',nova:'3基点灯・上位AT',
-  core:'CORE ボーナス',pulse:'PULSE 突破戦',rush:'AT 突入・15枚役',over:'3,000枚突破'
+  core:'革命ボーナス',pulse:'決戦ボーナス 突破戦',rush:'AT 突入・15枚役',over:'3,000枚突破'
 };
 $('scenePick').innerHTML=Object.entries(clips).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('');
 function demoAfter(ms,fn){
@@ -4195,7 +4199,7 @@ function showDemo(key){
     autoBrake();
   }
   if(key==='core'){
-    release({k:'bonus',a:'ゲート突破！',b:'CORE BONUS',d:'払出 666 枚を目指せ'});
+    release({k:'bonus',a:'ゲート突破！',b:'革命ボーナス',d:'払出 666 枚を目指せ'});
     hint('払出カウンターを加速せよ！');
     demoAfter(1610,()=>{
       finishFilm();
@@ -4218,7 +4222,7 @@ function showDemo(key){
   }else if(key==='over')hold({k:'over',a:'RUSH TOTAL',b:'3,000 OVER',d:'獲得 3,009 枚'});
   else{
     if(link)release({k:'challenge',d:'3G で紋章を奪え！'});
-    if(duel)release({k:'bonus',a:'決戦開始',b:'PULSE BONUS',d:'機竜を撃破せよ！',blue:true});
+    if(duel)release({k:'bonus',a:'決戦開始',b:'決戦ボーナス',d:'機竜を撃破せよ！',blue:true});
     const start=()=>{
       finishFilm();
       $('lever').classList.add('pulled');demoAfter(180,()=>$('lever').classList.remove('pulled'));
@@ -4276,7 +4280,7 @@ const Journal={
     if(t.speedEnd)tags.push('加速終了');
     if(t.boostStart)tags.push('ブースト開始');
     if(t.boost)tags.push('ブースト＋'+t.boost*t.factor+'G');
-    if(t.special)tags.push(t.special+'直撃');
+    if(t.special)tags.push(rewardName(t.special)+'直撃');
     if(t.started)tags.push('前兆開始');
     if(t.stageIn)tags.push(areas[f.stage]);
     if(t.raise)tags.push('警戒上昇');
@@ -4666,8 +4670,8 @@ const Direction={
     boostBox.hidden=false;
     if(refresh){
       boostBox.dataset.start=b.start;boostBox.dataset.style=b.style;
-      const list=[...cfg.normal.boostG.map(x=>'＋'+x),'CZ','CORE'];
-      const panels='<div id="rotor">'+[...list,...list].map(x=>'<b>'+x+'</b>').join('')+'</div>';
+      const list=[...cfg.normal.boostG.map(x=>'＋'+x),'CZ','革命ボーナス'];
+      const panels='<div id="rotor">'+[...list,...list].map(x=>'<b'+(x===api.names[4]?' class="bonusTile"':'')+'>'+x+'</b>').join('')+'</div>';
       boostBox.innerHTML='<div class="boostHeading"><small></small><b>'+['報酬パネル','エネルギー蓄積','限界突破'][b.style]+'</b></div>'+
         (b.style?'<div id="powerBar">'+Array.from({length:20},()=>'<i></i>').join('')+'</div>':'<div id="wheel">'+panels+'</div>')+'<em></em>';
     }
@@ -4723,10 +4727,10 @@ const Direction={
   },
   chargeResult(t){
     if(!t.boost&&!t.special)return;
-    const label=t.special||'＋'+t.boost+'G';
+    const label=rewardName(t.special)||'＋'+t.boost+'G';
     this.channel(label,t.special||t.boost>=100?4:t.boost>=50?3:2);
     if(t.style===0){
-      const list=[...cfg.normal.boostG.map(x=>'＋'+x+'G'),'CZ','CORE'],i=list.indexOf(label);
+      const list=[...cfg.normal.boostG.map(x=>'＋'+x+'G'),'CZ','革命ボーナス'],i=list.indexOf(label);
       const pick=offset=>list[(i+offset+list.length)%list.length];
       $('channel').innerHTML='<div class="lockOn"><span>'+pick(-1)+'</span><b>'+label+'</b><span>'+pick(1)+'</span></div>';
       if(!reduced.matches)$('channel').firstElementChild.animate([{translate:'25% 0',filter:'blur(2px)'},{translate:'-2% 0',offset:.74},{translate:'0 0'}],{duration:225/(speedFactor()||1),easing:'ease-out'});
@@ -4800,9 +4804,9 @@ const Direction={
       if(t.special||t.factor===5&&m.role>=8||m.state===2&&(t.direct||t.boost)){
         const added=(t.direct+t.boost)*t.factor;
         const detail=added?'　＋'+added+'G':'';
-        const title=m.state===2?'ゲート開放':m.state===4?'CORE BONUS':api.names[m.state];
+        const title=m.state===2?'ゲート開放':m.state===4?'革命ボーナス':api.names[m.state];
         const fromBoost=t.style!=null;
-        const name=fromBoost?(t.special?t.special+' 直撃':'＋'+t.boost*t.factor+'G'):t.factor===5&&m.role>=8?'5倍速':'CHANCE ZONE';
+        const name=fromBoost?(t.special?rewardName(t.special)+' 直撃':'＋'+t.boost*t.factor+'G'):t.factor===5&&m.role>=8?'5倍速':'CHANCE ZONE';
         openResult([name,title,(m.state===2?gateHints[m.kind]:'直撃！')+(!fromBoost||t.direct?detail:''),'nova']);return true;
       }
       return false;
@@ -4824,16 +4828,16 @@ const Direction={
       this.chargeResult(t);this.counting(advanced+t.factor*t.direct,m.meter,780);
     });
     if(t.special)add(1030,()=>{
-      NormalScreen.card('BOOST CHANCE',t.special+' 直撃','ストック消化後に突入');this.chargeResult(t);cue('nova');
+      NormalScreen.card('BOOST CHANCE',rewardName(t.special)+' 直撃','ストック消化後に突入');this.chargeResult(t);cue('nova');
     });
-    if(t.awake)card(900,'特殊信号','特殊覚醒空間','新たな意識を検出','nova');
+    if(t.awake)card(900,'特殊信号',areas[7],'湯けむりの先へ','nova');
     if(t.speedStart)add(1150,()=>this.multiplier(t.speedStart,f.remain));
     if(t.boostStart)add(1040,()=>{
       Staging.feature('boost','BOOST CHANCE','ブーストチャンス','2Gで報酬を決定');cue('boost');
     });
     if(t.stageIn)add(1100,()=>{
       const where=f.pre.stage-4;
-      Staging.feature('enter','警戒レベル上昇',areas[f.pre.stage],['搭乗命令を待て','機体と同期せよ','全艦、配置につけ','光の先へ'][where],where);
+      Staging.feature('enter','警戒レベル上昇',areas[f.pre.stage],['搭乗命令を待て','機体と同期せよ','全艦、配置につけ','湯けむりの先へ'][where],where);
       cue(['lock','alarm','break','nova'][where]);
     });
     if(t.develop&&f.pre)add(1070,()=>{
@@ -4892,7 +4896,7 @@ const Direction={
 };
 
 'use strict';
-const areas=['宇宙学園','宇宙都市','格納庫','夕暮れの学園','パイロット待機室','機体覚醒準備','最高司令部','特殊覚醒空間'];
+const areas=['咲森学園','新生ジオール','格納庫','夕方ステージ','パイロットステージ','カミツキステージ','101人評議会','仮設風呂'];
 const stories=[
  ['パイロット認証','コックピットへ','機体と共鳴','認証を完了せよ'],
  ['防衛システム突破','障壁を発見','出力を一点に集中','障壁を貫け'],
@@ -5135,11 +5139,11 @@ const DeveloperPanel={
       '高確 '+f.high+'G　×'+f.speed+' 残'+f.remain+'G　加速待ち '+f.accels.map(x=>x.mult+'倍/'+Math.max(0,x.due-f.clock)+'G').join(' '),
       'ブースト '+f.stocks.length+'個　'+(f.boost?'消化中 残'+f.boost.left+'G':'')+'　予約 '+f.stocks.map(x=>Math.max(0,x-f.clock)+'G').join(' '),
       (a?(a.real?'本前兆':'フェイク')+' 消化'+a.used+' 残'+m.left+'G ('+a.lead+'＋'+a.stay+'＋'+a.length+')':'前兆なし')+'　待ち '+f.wait.length,
-      '次 '+areas[f.nextStage]+'　演出ID '+(t.cue?.id||0)+' '+(t.cue?.beat||notices[t.cue?.id]||'')+'　特殊 '+(t.cue?.special||0)+'　保留 '+f.claims.join(' '),
-      'CZ連敗 '+m.misses+'　PULSE連続 '+m.streak+'　AT保留 '+m.stock,
+      '次 '+areas[f.nextStage]+'　演出ID '+(t.cue?.id||0)+' '+(t.cue?.beat||notices[t.cue?.id]||'')+'　特殊 '+(t.cue?.special||0)+'　保留 '+f.claims.map(rewardName).join(' '),
+      'CZ連敗 '+m.misses+'　決戦ボーナス連続 '+m.streak+'　AT保留 '+m.stock,
       '区間差 '+m.zone+'　更新 '+m.s.intervals+'　シード '+opt.seed+(m.state===4?'　先行AT '+(m.pass?'当選':'非当選'):'')
     ].join('\n'));
-    show('dice','直接 '+t.direct+'G　ブースト '+t.boost+'G　倍率 '+t.factor+'\n加速当選 '+(t.speedWin||0)+'　ストック当選 '+(t.stockWin||0)+'　特殊報酬 '+(t.special||'—')+'\n'+m.trace.map(([k,r])=>k+'　'+r.toFixed(8)).join('\n')+(f.boost?'\nブースト予約 '+f.boost.roll.toFixed(8)+' / '+f.boost.size.toFixed(8):'')+(t.roll!=null?'\nブースト判定 '+t.roll.toFixed(8)+' / '+t.size.toFixed(8):''));
+    show('dice','直接 '+t.direct+'G　ブースト '+t.boost+'G　倍率 '+t.factor+'\n加速当選 '+(t.speedWin||0)+'　ストック当選 '+(t.stockWin||0)+'　特殊報酬 '+(rewardName(t.special)||'—')+'\n'+m.trace.map(([k,r])=>k+'　'+r.toFixed(8)).join('\n')+(f.boost?'\nブースト予約 '+f.boost.roll.toFixed(8)+' / '+f.boost.size.toFixed(8):'')+(t.roll!=null?'\nブースト判定 '+t.roll.toFixed(8)+' / '+t.size.toFixed(8):''));
   }
 };
 DeveloperPanel.setup();
@@ -5276,7 +5280,7 @@ const Staging={
   sign(part,line,icon=''){
     Direction.cut(16,'','','board',1,'',part);
     const node=$('placard');node.hidden=false;
-    node.innerHTML='<small>星環学園　掲示板</small><b></b>';
+    node.innerHTML='<small>咲森学園　掲示板</small><b></b>';
     if(icon)node.lastChild.innerHTML=glyph(icon);
     else node.lastChild.textContent=line;
     this.motion(node,[{transform:'perspective(22cqw) rotateX(-76deg)'},{transform:'none'}],235);
@@ -5459,7 +5463,7 @@ const DataCounter={
     const rows=m.h[tab].slice().reverse();
     const head=at?['開始G','終了G','セット','純枚']:['当たり','種別','間隔','総回転'];
     const body=at?rows.map(([,start,end,sets,net])=>[fmt(start),fmt(end),fmt(sets),signed(net)]):
-      rows.map(([,g,gap,type],i)=>[fmt(m.s.bonus-i),type==='CORE'?'<b class="dcBB">BB</b>':'<b class="dcRB">RB</b>',fmt(gap)+' G',fmt(g)+' G']);
+      rows.map(([,g,gap,type],i)=>[fmt(m.s.bonus-i),type==='CORE'?'<b class="dcBB">革命ボーナス</b>':'<b class="dcRB">決戦ボーナス</b>',fmt(gap)+' G',fmt(g)+' G']);
     if(at&&m.set>0)body.unshift([fmt(m.start),'継続中',fmt(m.set),signed(m.earned)]);
     $('dcHistory').innerHTML=body.length?table(head,body):'<p>まだ'+(at?'AT':'ボーナス')+'の履歴はありません。</p>';
   }
@@ -5584,7 +5588,7 @@ function analyze(){
     const values=Object.entries(data).sort((a,b)=>a[0]-b[0]);bars(k,values,i%2?'#b48bff':'#ff486c');
     $(k).insertAdjacentHTML('afterend','<details><summary>度数表（階級の下限・空区間省略）</summary>'+table(['下限','度数'],values)+'</details>');
   });
-  $('tables').innerHTML=['bonus','at'].map(k=>'<div class="panel"><h2>'+(k==='at'?'AT':'ボーナス')+'履歴（直近100件）</h2>'+table(namesHistory[k],h[k].slice().reverse())+'</div>').join('');
+  $('tables').innerHTML=['bonus','at'].map(k=>'<div class="panel"><h2>'+(k==='at'?'AT':'ボーナス')+'履歴（直近100件）</h2>'+table(namesHistory[k],(k==='bonus'?h[k].map(bonusRecord):h[k].slice()).reverse())+'</div>').join('');
 }
 $('source').onchange=analyze;
 function csv(name,rows){
@@ -5592,26 +5596,26 @@ function csv(name,rows){
 }
 $('csv').onclick=()=>{
   const r=current(),keys=['day','g','base','normal','bet','out','net','end','dd','cz','wins','loss','pulse','core','bonus','at','upper','drive','done','gain','sets','intervals','replays'];
-  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','PULSE','CORE','ボーナス','AT','上位','DRIVE','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','機械割%'],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:''])]);
+  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','決戦ボーナス','革命ボーナス','ボーナス','AT','上位','DRIVE','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','機械割%'],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:''])]);
 };
 $('history').onclick=()=>{
   const h=current().h;
-  csv('axiom-events',[['種別','日','発生または開始G','間隔G','ボーナス','終了G','連数','純枚'],...h.bonus.map(a=>['BON',...a,'','','']),...h.at.map(([d,g,e,n,v])=>['AT',d,g,'','',e,n,v])]);
+  csv('axiom-events',[['種別','日','発生または開始G','間隔G','ボーナス','終了G','連数','純枚'],...h.bonus.map(a=>['BON',...bonusRecord(a),'','','']),...h.at.map(([d,g,e,n,v])=>['AT',d,g,'','',e,n,v])]);
 };
 $('configOut').onclick=()=>download('axiom-used.json',json(current().p));
 $('info').onclick=()=>$('about').showModal();
-$('sources').innerHTML='<p>初代「パチスロ 革命機ヴァルヴレイヴ」（2022年11月21日）の公開指標を比較用に掲載。メーカー一次資料 A は未確認です。</p>'+table(['設定','機械割 B','ボーナス B','CZ B'],reference.map(([a,b,c],i)=>[i+1,a+'%','1/'+b,'1/'+c]))+'<p>B　<a href="https://p-town.dmm.com/machines/4244" target="_blank" rel="noopener">DMMぱちタウン</a> ／ <a href="https://chonborista.com/slot/sankyo-slot/174976/" target="_blank" rel="noopener">ちょんぼりすた</a>。初代CZは共闘Vチャレンジ。ATは約7.2枚/G、ループ約77%・上位約90%。</p><p>C　AXIOMは独自の仮定モデルです。CZは3系統、ボーナスはPULSE・CORE、ATはORBIT・NOVAです。DRIVEは長いセットを表します。規定G振分、役確率、昇格・復帰・継続等には仮定があります。区間更新は記録のみです。実機と出玉・分布が異なります。</p><p>停止順は抽選に影響しません。リプレイは3枚投入・3枚払出相当で次回自動BET。残高不足でも続行します。通常は前兆と再起動を含みます。間隔は通常＋CZ基準です。</p>';
+$('sources').innerHTML='<p>初代「パチスロ 革命機ヴァルヴレイヴ」（2022年11月21日）の公開指標を比較用に掲載。メーカー一次資料 A は未確認です。</p>'+table(['設定','機械割 B','ボーナス B','CZ B'],reference.map(([a,b,c],i)=>[i+1,a+'%','1/'+b,'1/'+c]))+'<p>B　<a href="https://p-town.dmm.com/machines/4244" target="_blank" rel="noopener">DMMぱちタウン</a> ／ <a href="https://chonborista.com/slot/sankyo-slot/174976/" target="_blank" rel="noopener">ちょんぼりすた</a>。初代CZは共闘Vチャレンジ。ATは約7.2枚/G、ループ約77%・上位約90%。</p><p>C　AXIOMは独自の仮定モデルです。CZは3系統、ボーナスは決戦ボーナス・革命ボーナス、ATはORBIT・NOVAです。DRIVEは長いセットを表します。規定G振分、役確率、昇格・復帰・継続等には仮定があります。区間更新は記録のみです。実機と出玉・分布が異なります。</p><p>停止順は抽選に影響しません。リプレイは3枚投入・3枚払出相当で次回自動BET。残高不足でも続行します。通常は前兆と再起動を含みます。間隔は通常＋CZ基準です。</p>';
 $('sources').insertAdjacentHTML('beforeend','<p>B　なな徹 初代の解析　'+['小役・高確','モード・前兆','アクセル','ブースト','CZ'].map((s,i)=>'<a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/'+[12533,25462,25463,25464,12534][i]+'/">'+s+'</a>').join(' ／ ')+'</p><p>C　モード移行率・ゾーン配分・マップ色・高確期間の内訳・演出頻度・前兆尺・特殊報酬の役別配分は推定モデルです。演出の期待度は傾向の参考値です。</p>');
 $('guide').innerHTML='<p>役順　'+api.roles.join(' → ')+'。4分類は通常3役、弱3役、強2役、共闘3役。分布以外の確率は独立した条件付き抽選です。</p>'+[
  'rolesNormal / rolesPower / pay　通常系・増加系の役分布と払出枚数',
  'modeChange / modeBase　設定変更・通常開始時のA〜D比率。normal.zoneMix　モード別100G区間の規定振分',
  'changeShortMax　初期短縮上限。directAT　4分類別変更初G直撃',
  'normal の各 Mix は各行の合計1。mapMix はモード別に通常・注目・当選区間の白青赤比率、fakeRate は色別フェイク率。promoteMix は昇格先。oddStart は本・偽の変則起点率',
- 'addMix は役群別に addG 順。speedMix は通常／高確の役群別に非当選・2・3・4・5倍。accelDelayMix は1〜3G。durationMix は speedG 順。jointCore は5倍共闘時のCORE率',
+ 'addMix は役群別に addG 順。speedMix は通常／高確の役群別に非当選・2・3・4・5倍。accelDelayMix は1〜3G。durationMix は speedG 順。jointCore は5倍共闘時の革命ボーナス率',
  'highMix は契機別の短中長。highTimeMix は highG 順。highEntry はCZ失敗・ボーナス失敗・AT後の高確率',
- 'stockMix は0・1・2個。boostDelayMix は8〜12G。rewardMix は2G中の最強役群別に加算／CZ／CORE。boostMix は boostG 順、boostStyleMix は報酬候補別の3演出',
+ 'stockMix は0・1・2個。boostDelayMix は8〜12G。rewardMix は2G中の最強役群別に加算／CZ／革命ボーナス。boostMix は boostG 順、boostStyleMix は報酬候補別の3演出',
  'leadMix・stayMix は leadG・stayG 順、stageMix・storyMix は4段階。いずれも本／偽の順。longStory は4G率、revive は復活率、chanceUp は強化率。cueMix は状況別の無・弱・中・強、special は特殊予告率',
- 'ceiling　実G天井。missLimit / smallLimit　CZ連敗・PULSE連続の救済閾値',
+ 'ceiling　実G天井。missLimit / smallLimit　CZ連敗・決戦ボーナス連続の救済閾値',
  'normal.direction　hangarSignal 格納庫示唆、ambientCity 都市比率、dialogue 会話率、gold 金色率、silent 無音率、quietGap 強予告間隔、redLine 赤会話、cutIn 大型カットイン、falseBoost ガセ予告、boostCue 予告の段階別発生率、finalPush 最終PUSH。2要素は本／偽の順',
  'czG / czMix / czHit　CZ長、αβγ分布、系統ごとの役別成功率',
  'pulseBells / pulseG / pulseHit　必要ベル、判定G、4分類別成功率',
@@ -5619,8 +5623,8 @@ $('guide').innerHTML='<p>役順　'+api.roles.join(' → ')+'。4分類は通常
  'rounds / longRate　短・長Gと基本・上位の長選択率。driveG / driveMix　DRIVEのG数と振分',
  'upperSet / judgeG / judgeHit　上位開始セット、判定G、基本・上位の毎G継続率',
  'stock / extra　4分類の保留・加算率。extraMix / extraG　加算振分とG数',
- 'returnG / returnHit　再起動期間・PULSE/CORE/基本/上位後の復帰率の基準値。期間全体の復帰率は 1 − (1 − 基準値) ^ 期間。interval　区間更新差枚','revealRate　復帰当選時の毎G告知率。未告知なら最終Gに告知。項目のない旧JSONは従来の毎G復帰抽選',
- 'levels　設定1〜6。promote 昇格、core CORE比、entry CORE先行AT、drive 長期セット率'
+ 'returnG / returnHit　再起動期間・決戦ボーナス/革命ボーナス/基本/上位後の復帰率の基準値。期間全体の復帰率は 1 − (1 − 基準値) ^ 期間。interval　区間更新差枚','revealRate　復帰当選時の毎G告知率。未告知なら最終Gに告知。項目のない旧JSONは従来の毎G復帰抽選',
+ 'levels　設定1〜6。promote 昇格、core 革命ボーナス比、entry 革命ボーナス先行AT、drive 長期セット率'
 ].map(t=>'<p>'+t+'</p>').join('');
 let redraw;
 window.onresize=()=>{clearTimeout(redraw);redraw=setTimeout(()=>{if(!$('analysis').hidden)analyze();if(!$('play').hidden)display()},90)};
