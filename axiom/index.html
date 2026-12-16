@@ -3134,6 +3134,83 @@ $('batchForm').onsubmit=e=>{
   worker.postMessage({opt:o,levels,p});
 };
 
+// Procedural cabinet Foley. No recorded samples or game RNG.
+const CabinetSound={
+  play(kind,value=0,delay=0){
+    const speed=speedFactor(),volume=+$('volume').value/100;
+    if(muted||!window.AudioContext||!volume||!speed||document.hidden)return;
+    audio??=new AudioContext();
+    if(audio.state==='suspended')audio.resume();
+    const scale=1/speed,start=audio.currentTime+delay*scale;
+    const note=(from,to,length,level,offset=0,type='sine',attack=.003)=>{
+      const src=audio.createOscillator(),env=audio.createGain();
+      const t=start+offset*scale,d=Math.max(.018,length*scale);
+      src.type=type;
+      src.frequency.setValueAtTime(from,t);
+      src.frequency.exponentialRampToValueAtTime(to,t+d*.83);
+      env.gain.setValueAtTime(0,t);
+      env.gain.linearRampToValueAtTime(level*volume*Math.sqrt(scale),t+Math.min(d*.23,attack*scale));
+      env.gain.exponentialRampToValueAtTime(.00001,t+d);
+      src.connect(env).connect(audio.destination);
+      voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect();env.disconnect()};
+      src.start(t);src.stop(t+d+.005);
+    };
+    const impact=(at=0)=>{
+      note(166,57,.34,.24,at);
+      note(332,114,.24,.09,at,'triangle');
+      note(2450,410,.075,.056,at);
+    };
+    const ping=(f,t,g=.1)=>{
+      note(f,f*.988,.26,g,t,'triangle');
+      note(f*2.012,f*2,.14,g*.34,t+.005);
+    };
+    switch(kind){
+      case 'bet':
+        note(440,186,.065,.11);ping(988,0,.08);ping(1480,.046,.065);break;
+      case 'pull':
+        note(206,86,.145,.21,0,'triangle');
+        note(1440,460,.044,.062);note(320,780,.17,.043,.024,'triangle',.028);break;
+      case 'stop':case 'alternate':{
+        const pitch=kind==='alternate'?[1480,1300,1100][value]:[926,957,982][value];
+        note(225,114,.081,.133,0,'triangle');
+        note(3100,730,.024,.042);
+        note(pitch,pitch*.98,value===2?.19:.119,.104);
+        note(pitch*2,pitch*2.005,.107,.055);
+        if(kind==='alternate')ping(pitch*1.5,.042,.069);
+        break;
+      }
+      case 'accel':
+        note(106,205,.41,.145,0,'triangle');
+        note(370,1490,.44,.11,0,'triangle',.25);
+        [650,740,980,1300,1030+value*90].forEach((f,i)=>ping(f,i*.09,.074));
+        break;
+      case 'boost':
+        note(190,93,.29,.17);
+        [654,981,1308,1472].forEach((f,i)=>ping(f,i*.072));break;
+      case 'add':{
+        const tier=[20,30,50,100].filter(n=>value>=n).length;
+        note(1510,1040,.285,.133,0,'triangle',.028);
+        ping(755,.013);
+        if(tier)ping(1132,.085);
+        if(tier>=2)ping(1510,.17);
+        if(tier>=3)impact(.055);
+        if(tier===4)[942,1260,1884].forEach((f,i)=>ping(f,.27+i*.1,.13));
+        break;
+      }
+      case 'prize':case 'nova':{
+        const big=kind==='nova',at=big?.105:.035;
+        note(880,240,.08,.046);
+        impact(at);
+        (big?[523,785,1046,1310,1570,2092]:[659,988,1318,1568]).forEach((f,i)=>{
+          ping(f,at+i*.098,.134);
+          note(f/2,f/2,.44,.073,at+i*.098,'triangle');
+          if(speed<=2)ping(f,at+i*.098+.202,.033);
+        });break;
+      }
+    }
+  }
+};
+
 'use strict';
 // The presentation samples the game state. No draws from the engine's PRNG.
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -3272,23 +3349,22 @@ function rollReels(){
   for(const belt of belts)belt.spin();
 }
 function cue(kind){
+  if(['bet','pull','boost','nova','prize'].includes(kind))return CabinetSound.play(kind);
   if(muted||!window.AudioContext)return;
   audio??=new AudioContext();
   if(audio.state==='suspended')audio.resume();
   const notes={
-    bet:[700,990,1320],pull:[130,82],boost:[392,587,784],alarm:[245,233,245],
-    lock:[440,660,880,660],prize:[523,659,784,1047,1319],nova:[330,494,659,784,988,1319,1568,1976],
+    alarm:[245,233,245],lock:[440,660,880,660],
     lose:[294,220,147],charge:[523,1047],break:[186,139,93],nav:[523,659]
   }[kind];
-  const short=kind==='bet'||kind==='pull';
   notes.forEach((f,i)=>{
-    const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*(short?.045:.085);
-    osc.type=['break','pull','alarm'].includes(kind)?'sawtooth':'triangle';
+    const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.085;
+    osc.type=['break','alarm'].includes(kind)?'sawtooth':'triangle';
     osc.frequency.setValueAtTime(f,t);
-    if(kind==='pull'||kind==='break')osc.frequency.exponentialRampToValueAtTime(f*.36,t+.125);
+    if(kind==='break')osc.frequency.exponentialRampToValueAtTime(f*.36,t+.125);
     gain.gain.setValueAtTime(.00001,t);
     gain.gain.exponentialRampToValueAtTime(Math.max(.0001,+$('volume').value*.0014),t+.008);
-    gain.gain.exponentialRampToValueAtTime(.00001,t+(short?.115:.42));
+    gain.gain.exponentialRampToValueAtTime(.00001,t+.42);
     voices.add(osc);osc.onended=()=>voices.delete(osc);
     osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+.44);
   });
@@ -3398,7 +3474,7 @@ function stopFX(i,next){
   all('#guideOrder b')[i].classList.add('off');
   const rest=reels.filter(r=>r.classList.contains('rolling')).length;
   landed(i,next,rest);
-  if(!lampStop(rest)&&!(machine.state<=1&&next.turn.cue?.beat==='silence'))sound(machine.state<=1&&next.turn.cue?.special===2?1220+rest*120:730-rest*115);
+  if(!lampStop(rest)&&!(machine.state<=1&&next.turn.cue?.beat==='silence'))CabinetSound.play(machine.state<=1&&next.turn.cue?.special===2?'alternate':'stop',2-rest);
   if(speedFactor()&&!reduced.matches){
     if($('space').classList.contains('scan')){
       $('sight').animate([{scale:1.5,filter:'brightness(2)'},{scale:1-rest*.08}],240);
@@ -4638,10 +4714,10 @@ const Direction={
   },
   multiplier(mult,length){
     Staging.feature('accel','革命アクセル','×'+mult+' 倍速',length+' G 加速開始');
-    const value=jackpot.querySelector('strong');cue('boost');
+    const value=jackpot.querySelector('strong');CabinetSound.play('accel',mult);
     if(!reduced.matches){
       const order=[2,3,4,5,mult];
-      order.forEach((v,i)=>NormalScreen.after(90*i,()=>{value.textContent='×'+v+' 倍速';sound(380+v*70)}));
+      order.forEach((v,i)=>NormalScreen.after(90*i,()=>{value.textContent='×'+v+' 倍速'}));
       value.animate([{scale:1.28,filter:'blur(3px)'},{scale:.96,filter:'none'}],430/(speedFactor()||1));
     }
   },
@@ -4994,8 +5070,8 @@ const NormalScreen={
       terms.firstElementChild.animate([{opacity:0,scale:2},{opacity:0,scale:2,offset:.4},{opacity:1,scale:1}],230*time);
       this.after(310,()=>{Staging.click('lock',3);Staging.motion(strong,[{scale:1.37},{scale:1}],225)});
     }
-    if(val>=100){cue('nova');box.classList.add('prism')}
-    else if(val>=50)hitAudio('boom');else sound(val>=30?880:660);
+    if(val>=100)box.classList.add('prism');
+    CabinetSound.play('add',val,mult>1&&!reduced.matches&&speedFactor()<=2?.31:0);
     if(!reduced.matches){
       if(val>=30)stages.animate([{translate:'0'},{translate:'1% -1%'},{translate:'-1% 1%'},{translate:'0'}],180);
       jackpot.animate([{transform:'scale(1.45)',opacity:.22},{transform:'scale(.94)',offset:.2,opacity:1},{transform:'scale(1)',offset:.29,opacity:1},{transform:'scale(1)',offset:.71,opacity:1},{transform:'translate(-36%,21%) scale(.13)',opacity:0}],{duration:880/(speedFactor()||1),fill:'forwards'});
