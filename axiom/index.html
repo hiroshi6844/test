@@ -3141,7 +3141,7 @@ let sceneTimer,queuedResult,pullTimer;
 const speedFactor=()=>Math.abs(+$('speed').value);
 const frame=m=>({q:m.state,left:m.left,set:m.set,paid:m.paid,earned:m.earned,hold:m.hold,stock:m.stock,drive:m.s.drive,meter:m.meter,boost:m.f.boost,stage:m.f.stage,prior:m.f.pre?.used,stockCount:m.f.stocks.length});
 const flight=['蒼空航路','星雲回廊','宵の軌道'];
-const gateHints=['リプレイで好機','ベルで好機','スイカ・チャンスAで好機'];
+const gateHints=['リプレイで好機','ベルで好機','緑の斜め揃い・青青緑で好機'];
 function glyph(s){return '<svg viewBox="0 0 140 90" aria-hidden="true"><use href="#'+s+'"/></svg>'}
 const stillReels=$('stillReels');
 const motionKey='axiom.stillReels';
@@ -3293,8 +3293,15 @@ function cue(kind){
     osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+.44);
   });
 }
+// The settled HUD reports only the payout for rare symbols.
+function spinLabel(m){
+  if(phase==='spin'||phase==='auto')return '回転中';
+  if(phase==='bet')return 'BET 完了';
+  if(m.role<0)return '';
+  return (m.role<3?api.roles[m.role]+'　':'')+m.p.pay[m.role]+' 枚';
+}
 function lcd(m){
-  const q=m.state,spin=phase==='spin'||phase==='auto',p=m.p,g=m.meter;
+  const q=m.state,p=m.p,g=m.meter;
   const active=m.set>=p.upperSet,approach=m.left<=3?'突入直前':m.left<=10?'警戒区域':'接近反応';
   const mission=q===0?flight[Math.floor(g/100)%3]:q===1?approach:'';
   const screen=$('space');
@@ -3343,7 +3350,7 @@ function lcd(m){
   $('counter').innerHTML=counter+' <b>'+fmt(value)+'</b> '+unit;
   show('missionText',tip);show('signal',badge);
   $('meterTrack').firstElementChild.style.width=Math.min(100,Math.max(0,ratio*100))+'%';
-  show('spinResult',spin?'回転中':phase==='bet'?'BET 完了':m.role<0?'':api.roles[m.role]+'　'+p.pay[m.role]+' 枚');
+  show('spinResult',spinLabel(m));
   for(const k of ['links','wings']){
     const n=Math.min(3,Math.floor(3*Math.max(0,m.set-1)/(p.upperSet-1)));
     $(k).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<n?'lit':'')+'"></i>').join('');
@@ -3449,7 +3456,7 @@ function outcome(old,m){
   if(m.stock>old.stock)return ['STOCK','保留 +1','次セットを確保','prize'];
   if(q===1&&[10,3].includes(m.left))return ['LOCK ON',m.left===3?'突入直前':'目標捕捉','ゲートまで '+m.left+' G','lock'];
   if((q===5||q===6)&&m.earned>old.earned&&Math.floor(m.earned/1000)>Math.floor(old.earned/1000))return ['RUSH TOTAL',fmt(Math.floor(m.earned/1000)*1000)+' OVER','獲得 '+fmt(m.earned)+' 枚','prize'];
-  if(m.role>=6)return ['SIGNAL',api.roles[m.role],'強反応','charge'];
+  if(m.role>=6)return null;
   if([3,5,6].includes(q)&&m.p.pay[m.role]===15)return ['PAYOUT','15 GET!','','get'];
   return null;
 }
@@ -4203,13 +4210,13 @@ const Journal={
     if(m.state===2)tags.push('ゲートCZ');
     if(m.state>2)tags.push(api.names[m.state]);
     if(!tags.length&&m.role<3)return;
-    this.events.unshift({g:m.s.g,role:api.roles[m.role],tags:tags.join(' / '),formula});
+    this.events.unshift({g:m.s.g,role:m.role<3?api.roles[m.role]:'',tags:tags.join(' / '),formula});
     if(this.events.length>36)this.events.pop();
   },
   draw(){
     if(!$('flightLog').open)return;
     show('formula',this.last||'通常時の1G消化後に表示します');
-    $('lastEvents').innerHTML=this.events.map(x=>'<div><b>'+fmt(x.g)+' G　'+x.role+'</b> '+x.tags+'<small>'+x.formula+'</small></div>').join('');
+    $('lastEvents').innerHTML=this.events.map(x=>'<div><b>'+fmt(x.g)+' G'+(x.role?'　'+x.role:'')+'</b> '+x.tags+'<small>'+x.formula+'</small></div>').join('');
   },
   zones(m){
     const rows=api.ModeManager.table(m);
@@ -4719,8 +4726,8 @@ const Direction={
         const detail=added?'　＋'+added+'G':'';
         const title=m.state===2?'ゲート開放':m.state===4?'CORE BONUS':api.names[m.state];
         const source=['パネル確定','エネルギー解放','限界突破'][t.style];
-        const name=source?source+'　'+(t.special?t.special+' 直撃':'＋'+t.boost*t.factor+'G'):t.factor===5&&m.role>=8?'5倍速 × 共闘':'CHANCE ZONE';
-        openResult([name,title,(m.state===2?gateHints[m.kind]:'直撃！　'+api.roles[m.role])+(!source||t.direct?detail:''),'nova']);return true;
+        const name=source?source+'　'+(t.special?t.special+' 直撃':'＋'+t.boost*t.factor+'G'):t.factor===5&&m.role>=8?'5倍速':'CHANCE ZONE';
+        openResult([name,title,(m.state===2?gateHints[m.kind]:'直撃！')+(!source||t.direct?detail:''),'nova']);return true;
       }
       return false;
     }
@@ -4733,7 +4740,7 @@ const Direction={
     const card=(ms,k,title,sub,tone='lock',color)=>add(ms,()=>{NormalScreen.card(k,title,sub,color);cue(tone)});
     const advanced=old.meter+t.factor;
     if(t.direct)add(930,()=>{
-      this.endCut();NormalScreen.fly(t.direct,t.factor,api.roles[m.role]);
+      this.endCut();NormalScreen.fly(t.direct,t.factor,'直接加算');
       this.counting(advanced,advanced+t.factor*t.direct,755);
     });
     if(t.boost)add(1060,()=>{
@@ -4951,7 +4958,7 @@ const NormalScreen={
     show('area',areas[s]);
     show('distance',fmt(m.meter));show('czReal','CZ間 '+fmt(m.czGap)+' G');
     Staging.sync(m);
-    show('stepInfo',phase==='spin'||phase==='auto'?'回転中':phase==='bet'?'BET 完了':m.role<0?'':api.roles[m.role]+'　'+m.p.pay[m.role]+' 枚');
+    show('stepInfo',spinLabel(m));
     const pos=Direction.zoneIndex(m.meter);
     $('zoneMap').innerHTML=f.zones.map((z,i)=>'<b data-c="'+z.color+'" class="'+(i===pos?'current':i<pos?'past':'')+((f.mark>>i&1)?' marked':'')+'">'+(i+1)*100+'</b>').join('');
     if(!f.boost&&!m.turn.boostRound)this.mash=0;
@@ -5067,7 +5074,7 @@ const highlights={
   ignition:[563,218,'赤セリフから発展・最終判定'],
   wheel:[144,18,'2倍速中のパネル選択'],
   approach:[563,199,'液晶229Gから前兆とCZへ'],
-  chain:[74600,244,'強チェリー＋20G → 3倍 → ＋90G'],
+  chain:[74600,244,'＋20G → 3倍 → ＋90G'],
   triple:[11710,0,'3倍速とブーストの同時当選'],
   boost:[999,12,'限界突破のPUSH連打'],
   fake:[0,54,'フェイク前兆と通常復帰'],
