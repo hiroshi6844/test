@@ -243,8 +243,11 @@ dialog .fields{grid-template-columns:1fr 1fr}
 #wings{transform:scaleX(-1) skewX(-34deg)}
 .rack{position:relative;background:linear-gradient(90deg,#101018,#414353 2%,#080811 13%,#11111e 50%,#080811 87%,#414353 98%,#101018);padding:1.4cqw 15%;box-shadow:inset 0 2px 16px #000}
 .tubes{height:28cqw;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8cqw;background:#09090e;border:.6cqw solid #040407;box-shadow:0 0 0 1px #a4a5b0,0 0 0 .58cqw #11121c,0 0 0 .7cqw #454554,0 0 24px var(--dim);border-radius:1cqw;overflow:hidden}
-.reel{position:relative;overflow:hidden;isolation:isolate;min-height:0;border-radius:.4cqw;background:linear-gradient(90deg,#a4a3b5,#ececf5 8%,#fff 48%,#efeef5 93%,#aaa9b9)}
-.reel:after{content:'';position:absolute;inset:0;background:linear-gradient(#14111fcf,#2623385b 10%,#ffffff17 27%,transparent 35%,transparent 64%,#f6f6ff12 72%,#29273769 90%,#0f0e1fce);box-shadow:inset 0 2px 7px #16112c7d}
+.reel{position:relative;overflow:hidden;isolation:isolate;min-height:0;border-radius:.4cqw;background:#858fa6}
+/* Match the steel gradient and the 232 x 270 crop of the moving drum.
+   The glass and backing stay in place when the sharp symbols appear. */
+.reel:before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;aspect-ratio:232/270;min-width:100%;background:linear-gradient(90deg,#525d76,#8995ac 17%,#a6afc1 50%,#8995ac 83%,#525d76)}
+.reel:after{content:'';position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#14111fcf,#2623385b 10%,#ffffff17 27%,transparent 35%,transparent 64%,#f6f6ff12 72%,#29273769 90%,#0f0e1fce);box-shadow:inset 0 2px 7px #16112c7d}
 /* The strip itself contains every row, including the offscreen guard rows.
    Filtering an overflowing three-row element made whole symbols disappear. */
 .reel .strip{position:absolute;inset:0 0 auto;height:calc(100% * var(--rows) / 3);display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));will-change:transform}
@@ -254,10 +257,9 @@ dialog .fields{grid-template-columns:1fr 1fr}
    opaque, including while the browser is compositing the wrap frame. */
 .reel .spinTexture{display:none}
 .reel canvas.drum{display:block;position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:cover;pointer-events:none;visibility:hidden}
-.reel.moving{background:#858fa6}
 .reel.moving canvas.drum{visibility:visible}
 .reel.moving .strip{visibility:hidden}
-.reel.rolling:not(.moving):after{content:'回転中';display:grid;place-items:center;background:#101529a8;color:#fff;font-size:clamp(11px,2.7cqw,18px);font-weight:800;letter-spacing:.06em;text-shadow:0 1px 3px #000}
+.reel.rolling:not(.moving):after{content:'回転中';color:#fff;font-size:clamp(11px,2.7cqw,18px);font-weight:800;letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 5px #101529;-webkit-text-stroke:3px #101529;paint-order:stroke fill}
 .arm{width:13%;position:absolute;left:1%;top:2%;height:96%;clip-path:polygon(0 0,100% 9%,100% 91%,0 100%,16% 50%);background:var(--steel)}
 .arm:before,.arm:after,.arm i{content:'';position:absolute;inset:1% 5%;clip-path:inherit;background:linear-gradient(130deg,#090a10,#252533 45%,#09090e 67%)}
 .arm:after{inset:4% 13%;background:repeating-linear-gradient(0deg,#fff2 0 2%,#0002 2% 3%),linear-gradient(110deg,var(--dim),var(--light),#fff,var(--light),var(--dim));clip-path:polygon(0 0,100% 5%,85% 28%,72% 13%,25% 9%,67% 50%,25% 91%,72% 87%,85% 72%,100% 95%,0 100%,35% 50%)}
@@ -480,9 +482,6 @@ body:has(#reelGuide[open]){overflow:hidden}
 #guideOrder.gold b{transform:skew(-12deg);font-size:8.5cqw;color:#ffdf46;-webkit-text-stroke:.23cqw #691208;background:linear-gradient(135deg,#fef79c,#ffcc00 28%,#bf0000 31%,#230006 69%,#ffcc00 71%,#ff5d00);border-color:#ffea8d}
 #guideOrder.gold b.next{box-shadow:0 0 3cqw 1cqw gold}
 .rack:has(#guideOrder:not([hidden])){z-index:1}
-.tubes .reel.locked:after{box-shadow:inset 0 0 1.2cqw #ff9100,inset 0 0 2cqw #b84900;background:linear-gradient(#2a0a00ba,#ffc4002e 30%,#fff7a108 35% 65%,#ffc4002e 70%,#2a0a00ba)}
-.ribbon .tubes{box-shadow:0 0 .5cqw #ffdf02,0 0 2cqw #ff9e01}
-.ribbon .line{height:1cqw;top:49%;background:#ffff5560;box-shadow:0 0 1.7cqw .4cqw #ff9700;mix-blend-mode:screen}
 #demoBar{display:flex;align-items:center;gap:6px;margin-bottom:-6px;padding:6px;border:1px solid #804464;border-radius:10px;background:#241320;scroll-margin-top:10px}
 #demoBar:before{content:'DEMO';font:900 italic 12px Arial;letter-spacing:.08em;color:#ff8096;padding-left:4px}
 #demoBar select{flex:1;min-width:0;width:1px}
@@ -3222,7 +3221,6 @@ const belts=reels.map((r,i)=>{
   function cancel(){
     motion?.cancel();
     motion=null;
-    for(const flash of r.getAnimations())flash.cancel();
   }
   function refresh(){
     cancel();
@@ -3414,7 +3412,7 @@ function hideBurst(){
   $('push').classList.remove('call');
 }
 function clearScene(){
-  NormalScreen.clear();lightReset();deck.classList.remove('ribbon');reels.forEach(r=>r.classList.remove('locked'));
+  NormalScreen.clear();lightReset();reels.forEach(r=>r.classList.remove('locked'));
   hideBurst();$('telemetry').hidden=true;$('guideOrder').hidden=true;
   if(DataCounter.panel.disabled&&machine)DataCounter.render(machine);
 }
@@ -3496,7 +3494,7 @@ function reveal(old,m){
   data.shot=project(old,m);
   if(data[3]==='get')data.shot={k:'get',art:({3:'dragon',4:'pilot',5:'falcon',6:'strike'})[m.state]};
   if(data.shot?.k==='drive'||data.shot?.drive){
-    reels.forEach((_,i)=>gild(i));deck.classList.add('ribbon');
+    reels.forEach((_,i)=>gild(i));
   }
   if(data[4]&&!task){
     queuedResult=data;flash('FINAL SIGNAL','PUSH','ボタンで解放！','push');cue('lock');
@@ -3936,14 +3934,12 @@ function gild(i){
   const r=reels[i];
   if(+r.dataset.stop!==ReelController.gold[i])land(i,ReelController.gold[i]);
   r.classList.add('locked');
-  if(!stillReels.checked)r.animate([{filter:'brightness(1.75)'},{filter:'none'}],340);
 }
 function landed(i,next,rest){
   if(!speedFactor())return;
   if(!nav.hidden)indicate();
   if(isAim(machine,next)){
     gild(i);sound(840+240*(2-rest));
-    if(!rest)deck.classList.add('ribbon');
   }
   if(rest)stageSpin(machine,next,3-rest);
 }
@@ -4151,7 +4147,6 @@ function showDemo(key){
         }
         box.classList.remove('dark');
         if(drive){
-          deck.classList.add('ribbon');
           ask({k:'drive',games:500});
         }else if(duel)ask({k:'entry',a:'撃破成功！',b:'ORBIT RUSH',d:'SET 1　｜　20 G 開始'});
         else ask({k:'award',a:promo?'上位 AT 突入':'リンク成功',d:'SET '+(level+2)+'　｜　20 G 開始',promo,last:level,count:level+1});
