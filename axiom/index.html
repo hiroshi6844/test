@@ -243,14 +243,14 @@ dialog .fields{grid-template-columns:1fr 1fr}
 #wings{transform:scaleX(-1) skewX(-34deg)}
 .rack{position:relative;background:linear-gradient(90deg,#101018,#414353 2%,#080811 13%,#11111e 50%,#080811 87%,#414353 98%,#101018);padding:1.4cqw 15%;box-shadow:inset 0 2px 16px #000}
 .tubes{height:28cqw;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8cqw;background:#09090e;border:.6cqw solid #040407;box-shadow:0 0 0 1px #a4a5b0,0 0 0 .58cqw #11121c,0 0 0 .7cqw #454554,0 0 24px var(--dim);border-radius:1cqw;overflow:hidden}
-.reel{position:relative;overflow:hidden;border-radius:.4cqw;background:linear-gradient(90deg,#a4a3b5,#ececf5 8%,#fff 48%,#efeef5 93%,#aaa9b9)}
+.reel{position:relative;overflow:hidden;isolation:isolate;min-height:0;border-radius:.4cqw;background:linear-gradient(90deg,#a4a3b5,#ececf5 8%,#fff 48%,#efeef5 93%,#aaa9b9)}
 .reel:after{content:'';position:absolute;inset:0;background:linear-gradient(#14111fcf,#2623385b 10%,#ffffff17 27%,transparent 35%,transparent 64%,#f6f6ff12 72%,#29273769 90%,#0f0e1fce);box-shadow:inset 0 2px 7px #16112c7d}
-.reel svg{width:100%;height:33.33333%;display:block;filter:drop-shadow(0 2px 1px #1b062451);transform:scaleX(1.12)}
-.reel>svg:nth-child(2){transform:scale(1.22,1.06)}
-.reel .strip{height:100%;animation:roll .78s linear infinite;filter:blur(1.2px);will-change:transform}
-.reel.rolling svg{filter:none}
-@media(prefers-reduced-motion:reduce){.reel .strip{animation:none;filter:blur(3px)}}
-@keyframes roll{from{transform:translateY(-666.66667%)}to{transform:translateY(0)}}
+/* The strip itself contains every row, including the offscreen guard rows.
+   Filtering an overflowing three-row element made whole symbols disappear. */
+.reel .strip{position:absolute;inset:0 0 auto;height:calc(100% * var(--rows) / 3);display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));will-change:transform}
+.reel svg{display:block;width:100%;height:100%;min-height:0;transform:scaleX(1.12)}
+.reel svg.centre{transform:scale(1.22,1.06);filter:drop-shadow(0 2px 1px #1b062451)}
+@media(prefers-reduced-motion:reduce){.reel.rolling:after{background:linear-gradient(#151635bb,#8098b533,#151635bb)}}
 .arm{width:13%;position:absolute;left:1%;top:2%;height:96%;clip-path:polygon(0 0,100% 9%,100% 91%,0 100%,16% 50%);background:var(--steel)}
 .arm:before,.arm:after,.arm i{content:'';position:absolute;inset:1% 5%;clip-path:inherit;background:linear-gradient(130deg,#090a10,#252533 45%,#09090e 67%)}
 .arm:after{inset:4% 13%;background:repeating-linear-gradient(0deg,#fff2 0 2%,#0002 2% 3%),linear-gradient(110deg,var(--dim),var(--light),#fff,var(--light),var(--dim));clip-path:polygon(0 0,100% 5%,85% 28%,72% 13%,25% 9%,67% 50%,25% 91%,72% 87%,85% 72%,100% 95%,0 100%,35% 50%)}
@@ -1005,8 +1005,8 @@ canvas#dcCurve{height:150px;margin-top:3px}
          <circle r="80" stroke-dasharray="31 2 1 133.55" stroke-width="3"/>
          <circle r="69" stroke-dasharray="92 3 45 4"/>
         </g>
-        <g id="petal"><path d="M0 -64 22 -22 0 -6 -21 -22Z M-12 -23 0 -45 12 -23 0 -15Z" fill="currentColor" fill-rule="evenodd" stroke="white"/></g>
-        <use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(240)"/>
+        <g id="resonancePetal"><path d="M0 -64 22 -22 0 -6 -21 -22Z M-12 -23 0 -45 12 -23 0 -15Z" fill="currentColor" fill-rule="evenodd" stroke="white"/></g>
+        <use href="#resonancePetal" transform="rotate(120)"/><use href="#resonancePetal" transform="rotate(240)"/>
        </svg>
       </div>
       <div id="cut" hidden>
@@ -2696,8 +2696,10 @@ const ReelController={
     return this.positions(m.role,m.s.g);
   },
   column(role,i,g){return this.window(i,this.positions(role,g)[i])},
-  // The extra three symbols are the shared seam of the two frames one turn apart.
-  strip(i,n){return Array.from({length:23},(_,j)=>this.ids[this.at(i,n+1-j)])}
+  // Fixed belt: one spare cell, one lap, the three seam cells, one spare.
+  // The viewport starts at cell 1..20. At 21 it sees exactly the same as at 1.
+  strip(i){return Array.from({length:this.rows.length+5},(_,j)=>this.ids[this.at(i,2-j)])},
+  offset(n){return 1+this.rows.length-this.wrap(n)}
 };
 function initArt(){
   all('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
@@ -3120,29 +3122,56 @@ const frame=m=>({q:m.state,left:m.left,set:m.set,paid:m.paid,earned:m.earned,hol
 const flight=['蒼空航路','星雲回廊','宵の軌道'];
 const gateHints=['リプレイで好機','ベルで好機','スイカ・チャンスAで好機'];
 function glyph(s){return '<svg viewBox="0 0 140 90" aria-hidden="true"><use href="#'+s+'"/></svg>'}
-function land(i,position){
-  const r=reels[i];
-  r.classList.remove('rolling','locked');
-  r.dataset.stop=position;
-  r.innerHTML=ReelController.window(i,position).map(glyph).join('');
-  r.setAttribute('aria-label','左中右'[i]+'リール　中段 '+position+'番 '+ReelController.labels[ReelController.at(i,position)]);
-}
-function drawReel(i,m=machine){
-  const r=reels[i],moving=r.classList.contains('rolling');
-  land(i,ReelController.target(m)[i]);
-  if(moving&&speedFactor()&&!reduced.matches){
-    r.animate([{transform:'translateY(-6%)'},{transform:'translateY(3%)'},{transform:'none'}],125);
+// A reel owns a single persistent belt. Keep the glass, payline and backing
+// stationary even during the stop rebound. All distances are in symbol pitches.
+const belts=reels.map((r,i)=>{
+  const strip=document.createElement('div'),symbols=ReelController.strip(i);
+  strip.className='strip';
+  strip.style.setProperty('--rows',symbols.length);
+  strip.setAttribute('aria-hidden','true');
+  strip.innerHTML=symbols.map(glyph).join('');
+  r.appendChild(strip);
+  const lap=ReelController.rows.length,period=780;
+  const at=row=>'translate3d(0,'+(-100*row/symbols.length)+'%,0)';
+  let motion,centre;
+  function cancel(){
+    motion?.cancel();
+    motion=null;
+    centre?.classList.remove('centre');
   }
+  return {
+    spin(){
+      cancel();
+      const start=ReelController.offset(+r.dataset.stop);
+      r.classList.remove('locked');
+      r.classList.add('rolling');
+      r.setAttribute('aria-label','左中右'[i]+'リール　回転中');
+      if(!reduced.matches){
+        // The negative delay begins the loop at the previously displayed trio.
+        motion=strip.animate([{transform:at(lap+1)},{transform:at(1)}],
+          {duration:period,iterations:Infinity,delay:-period*(lap+1-start)/lap,easing:'linear'});
+      }
+    },
+    stop(position,bounce){
+      cancel();
+      const row=ReelController.offset(position);
+      strip.style.transform=at(row);
+      centre=strip.children[row+1];
+      centre.classList.add('centre');
+      r.classList.remove('rolling','locked');
+      r.dataset.stop=position;
+      r.setAttribute('aria-label','左中右'[i]+'リール　中段 '+position+'番 '+ReelController.labels[ReelController.at(i,position)]);
+      if(bounce&&!reduced.matches){
+        motion=strip.animate([row+.17,row-.08,row].map(y=>({transform:at(y)})),{duration:125,easing:'ease-out'});
+      }
+    }
+  };
+});
+function land(i,position){belts[i].stop(position,false)}
+function drawReel(i,m=machine){
+  belts[i].stop(ReelController.target(m)[i],reels[i].classList.contains('rolling')&&!!speedFactor());
 }
-function rollReels(){
-  reels.forEach((r,i)=>{
-    const start=Number(r.dataset.stop);
-    r.classList.remove('locked');
-    r.setAttribute('aria-label','左中右'[i]+'リール　回転中');
-    r.innerHTML='<div class="strip">'+ReelController.strip(i,start).map(glyph).join('')+'</div>';
-    r.classList.add('rolling');
-  });
-}
+function rollReels(){for(const belt of belts)belt.spin()}
 function cue(kind){
   if(muted||!window.AudioContext)return;
   audio??=new AudioContext();
@@ -4161,7 +4190,7 @@ const ScriptBook={
   mission:[
     [
       [[8,'搭乗開始'],[2,'私を覚えてる？'],[8,'ハッチ閉鎖'],[4,'神経回路、接続！']],
-      [[9,'生体照合'],[4,'脈拍、照合中'],[6,'聞こえる…！'],[9,'最終認証へ']],
+      [[9,'応えて…！'],[4,'心拍が重なっていく！'],[6,'聞こえる…！'],[9,'最終認証へ']],
       [[9,'最終判定'],[6,'答えて、私の声に！'],[9,'認証コード送信'],[9,'認証完了']]
     ],[
       [[10,'防衛障壁を発見'],[4,'進路が塞がれた！'],[10,'亀裂を探せ'],[3,'継ぎ目がある！']],
@@ -4266,9 +4295,16 @@ const Direction={
     $('push').classList.remove('call','large');
     for(const e of [$('distance'),$('decide'),$('atlas'),$('sector'),$('gear'),$('verdict')])e.getAnimations().forEach(a=>a.cancel());
   },
+  // Suppress unrelated warnings on uneventful spins, including their auto pauses.
+  quietSpin(n){
+    const c=n.turn.cue,f=machine.f;
+    return machine.state===0&&n.state===0&&n.role<=2&&!n.event&&
+      !f.boost&&!f.stocks.length&&!f.accels.length&&!f.signal&&!f.remain&&!f.high&&
+      !c?.beat&&!c?.special&&[9,10,11,12,14,15,16].includes(c?.id);
+  },
   autoDelay(pos){
     if(pos===3)return 0;
-    if(!pending||machine.state>1)return 0;
+    if(!pending||machine.state>1||this.quietSpin(pending))return 0;
     if(machine.f.boost)return pos?320:520;
     const c=pending.turn.cue;
     if(c?.final||c?.beat==='dialogue'||c?.beat==='red'||[1,2,3,7,13].includes(c?.id))return pos?560:710;
@@ -4291,8 +4327,8 @@ const Direction={
       stages.style.setProperty('--col','1');stages.style.setProperty('--row','1');
       show('area',areas[3]);this.transition(3);return;
     }
-    if(a&&a.used+1===a.lead)this.channel('接続先を照合中',1);
-    else if(m.turn.cue?.betHint||f.accels.length&&!f.remain)this.channel(f.accels.length?'主機再点火':'割り込み通信',1);
+    if(a&&a.used+1===a.lead)Staging.light('#bb75ff');
+    else if(m.turn.cue?.betHint||f.accels.length&&!f.remain)Staging.light('#62dfff');
   },
   transition(stage){
     if(reduced.matches||!speedFactor())return;
@@ -4339,7 +4375,7 @@ const Direction={
     else if(radio&&c.tier===1&&s!==0&&part!==2)Staging.comms(part);
   },
   spin(n,part){
-    if(machine.state>1||!speedFactor())return;
+    if(machine.state>1||!speedFactor()||this.quietSpin(n))return;
     this.part=part;
     const t=n.turn,f=machine.f,c=t.cue,a=f.pre,b=f.boost,id=c?.id||0;
     this.showing=true;
@@ -4380,8 +4416,6 @@ const Direction={
     }
     if(c.beat==='pulse'){
       Staging.voltage(c,part);
-      if(part===0)sound(345);
-      this.channel([['遠隔計測','信号を追跡','応答待ち'],['集積回路に反応','電力を集中','転送待機'],['充填モニター','回路を接続','出力を確認']][c.focus-1][part],c.tier);
       return;
     }
     if(c.beat==='ignite'){
@@ -4411,19 +4445,16 @@ const Direction={
       if(part===1&&link===1)this.channel(n.role===2?'再送信':'補給信号',2);
       return;
     }
-    if(id<=8){
-      if(id===4||id===6||id===8){if(part===2&&c.accent)this.channel('光が残っている…',2);return}
-      if(id===5)this.channel(['モニター起動','機体を検査中','回路を確認'][part]);
-      return;
-    }
+    // Ambient cues are the moving drone, footsteps, console lights or glint.
+    if(id<=8)return;
     if(id===10||id===19){
-      if(part!==2){stages.dataset.fx=id;this.channel(part?'回線切断':'信号消失',2);return}
+      if(part!==2){stages.dataset.fx=id;return}
       delete stages.dataset.fx;
     }
     if(id===14&&!reduced.matches)stages.animate([{translate:'0'},{translate:'1% 0'},{translate:'-.6% 0'},{translate:'0'}],200);
     const story={
       9:[[4,2,3],'警報',['接近する信号があります','レン、あの光を見て！','あれは…機体だ！']],
-      10:[[4,3,9],'再受信',['応答なし','接続中','回線を復旧']],
+      10:[[4,3,4],'管制官 ミオ',['','','レン、聞こえる？']],
       11:[[8,9,12],'格納庫',['搭乗許可','認証待機','駆動系、起動']],
       12:[[12,4,12],'警告灯',['異常を検出','動力炉を確認！','制御を接続！']],
       14:[[2,3,4],'船体振動',['今の揺れは？','外からだ！','反応、さらに増大！']],
@@ -4642,8 +4673,8 @@ const Direction={
       cue('charge');
     });
     if(t.resolution)add(2150,()=>this.final(t));
-    if(!events.length&&c?.special===3)card(720,'通信回復',api.roles[m.role],'遅延信号を受信');
-    const delay=c?.special===3?340:0;
+    // A delayed reveal only accompanies an actual result.
+    const delay=events.length&&c?.special===3?340:0;
     if(t.factor>1&&!t.direct&&!t.boost)this.counting(old.meter,m.meter,235);
     if(delay&&(t.direct||t.boost))this.counting(old.meter,advanced,200);
     if(events.length){
@@ -4663,7 +4694,6 @@ const Direction={
       if(c.beat==='pulse'){
         this.endCut();
         Staging.voltage(c,3);
-        this.channel(c.focus===3&&!f.stocks.length?'反応消失':'計測完了',1);
       }else if(c.final&&f.pre&&t.cue.step>0){
         const at={...f.pre,used:f.pre.used-1};
         this.mission(at,3,c,false);
@@ -4673,20 +4703,18 @@ const Direction={
       }else if(c.beat==='raise'&&f.pre){
         this.cut(22,'機体応答','警戒レベル '+this.level(f.pre)+' に上昇','cutin',2,'spark',3);
         Staging.light('#c15cff');cue('charge');NormalScreen.hold=815;
-      }else if(c.beat==='rare'||c.beat==='joint'){
-        this.endCut();this.channel(api.roles[m.role]+'　信号を記録',c.tier);
       }else if(c.beat==='red'||c.beat==='boost'||[1,2,3,7,13].includes(c.id)){
         this.conversation(c,old.stage,3);
         NormalScreen.hold=670;
-      }else if(c.tier>=2&&!c.final){
-        if(c.beat==='cut'){
-          this.cut(22,'起動予告','起きろ、アクシオム！','cutin',3,'spark',3);
-          $('forward').hidden=false;
-        }else{
-          this.endCut();
-          this.channel(api.roles[m.role]+'　'+(t.stockWin?'信号継続':'照合完了'),c.tier);
-        }
+      }else if(c.beat==='cut'){
+        this.cut(22,'起動予告','起きろ、アクシオム！','cutin',3,'spark',3);
+        $('forward').hidden=false;
         NormalScreen.hold=560;
+      }else{
+        // No award or story beat: return to the live scene on the third stop.
+        this.endCut();
+        delete deck.dataset.normal;
+        return true;
       }
       NormalScreen.after(920,()=>{this.endCut();Staging.sync(m);if(f.pre&&f.pre.used>=f.pre.lead+f.pre.stay)this.idle(m)});
     }
@@ -4697,7 +4725,7 @@ const Direction={
 'use strict';
 const areas=['宇宙学園','宇宙都市','格納庫','夕暮れの学園','パイロット待機室','機体覚醒準備','最高司令部','特殊覚醒空間'];
 const stories=[
- ['パイロット認証','コックピットへ','生体コード照合','認証を完了せよ'],
+ ['パイロット認証','コックピットへ','機体と共鳴','認証を完了せよ'],
  ['防衛システム突破','障壁を発見','出力を一点に集中','障壁を貫け'],
  ['緊急出撃','緊急警報','主機起動','発進位置へ','全機、出撃！'],
  ['最終覚醒','意識を接続','共鳴波を解放','光翼を展開','限界を超えろ']
