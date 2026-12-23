@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>爆熱！青春応援団</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="embers"></canvas>
+<main id="machine">
+<header><div class="speaker"></div><img id="logo" src="art/logo.webp" alt="爆熱！青春応援団"><div class="speaker"></div></header>
+<section id="monitor">
+<aside></aside><div id="glass"><canvas id="lcd" width="1440" height="600"></canvas></div><aside></aside>
+</section>
+<section id="bay">
+<div class="wing"><div id="bonusLamp">BONUS</div><div class="tiger"></div><label>CREDIT<output id="credit">1000</output></label></div>
+<div id="case">
+<div id="window"><canvas width="1080" height="540" id="reels"></canvas><div id="nav"></div></div>
+</div>
+<div class="wing"><div id="rushLamp">RUSH</div><div class="tiger"></div><label>PAYOUT<output id="paid">0</output></label></div>
+</section>
+<div id="strip"><span id="coins">持ちメダル　1,000 枚</span><strong id="msg">MAX BET でスタート</strong><span id="diff">差枚　±0 枚</span></div>
+<section id="deck">
+<button id="lever" aria-label="スタートレバー"><i></i><b>START</b></button>
+<button id="bet">MAX<small> BET</small></button>
+<div id="stops"><button aria-label="左停止"></button><button aria-label="中停止"></button><button aria-label="右停止"></button></div>
+<button id="push">PUSH</button>
+</section>
+<footer></footer>
+<div id="flash"></div>
+</main>
+<dialog><div id="bar"><h2></h2><button id="close">×</button></div><div id="content"></div></dialog>
+<script src="config.js"></script>
+<script src="reel.js"></script>
+<script src="engine.js"></script>
+<script src="effects.js"></script>
+<script src="sound.js"></script>
+<script src="ui.js"></script>
+</body></html>
