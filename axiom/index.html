@@ -1044,6 +1044,55 @@ canvas#dcCurve{height:150px;margin-top:3px}
 #demoBar #demoStrike{flex:0 1 140px;max-width:100%;min-width:105px}
 @media(max-width:560px){#demoBar:has(#demoStrike:not([hidden])):before{display:none}#demoBar #demoStrike{order:4;flex:1 0 100%;text-align:center}}
 
+/* Three bays anchored to the reel columns. */
+#rbScreen{position:absolute;inset:0;z-index:2;overflow:hidden;background:#06151c;color:white;isolation:isolate;pointer-events:none;--rb:#45ffcb;font-weight:900}
+#rbScreen[data-end]:not([data-end=""]){z-index:21}
+#rbScreen[data-warn=true]{--rb:#ff4955}
+#rbHead{height:23%;display:flex;align-items:center;justify-content:space-between;padding:0 3.2%;font-style:italic;
+ background:linear-gradient(110deg,#0d313e,transparent 48%),repeating-linear-gradient(-60deg,#091318 0 3px,#152231 3px 5px);
+ border-block:.32cqw solid var(--rb);box-shadow:inset 0 0 1.6cqw #000}
+#rbHead b{font-size:3cqw;letter-spacing:-.03em;text-shadow:0 .24cqw #186074}
+#rbRound{font:italic 900 1.95cqw Arial;color:var(--rb);letter-spacing:.04em}
+#rbCall{font-size:3.35cqw;text-shadow:.2cqw .2cqw .1cqw #000,0 0 .9cqw var(--rb);white-space:nowrap}
+#rbTiles{position:absolute;inset:23% -3% 0;display:flex;background:linear-gradient(135deg,#deffff,#4e7687 33%,#020916,#c9faff);transform:skewX(-9deg);gap:.45%;padding:.4% 0}
+.rbTile{width:33.1%;position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;flex-direction:column;justify-content:end;--h:#41ff95;--b:#004526;background:var(--b);box-shadow:inset 0 0 0 .4cqw var(--h);transition:filter 85ms}
+.rbTile[data-id="0"]{--h:#ff424e;--b:#670721}
+.rbTile[data-id="2"]{--h:#fe9855;--b:#9c1a08}
+.rbTile[data-id="3"]{--h:#fda1ff;--b:#7907c8}
+.rbTile[data-id="4"]{--h:#ffe056;--b:#803307}
+.rbTile img{position:absolute;top:0;left:-10%;width:120%;height:100%;object-fit:cover;object-position:84% 46%;transform:skewX(9deg);z-index:-3}
+.rbTile[data-id="0"] img{filter:hue-rotate(145deg) saturate(1.3);object-position:74% 50%}
+.rbTile[data-id="1"] img{object-position:78% 50%}
+.rbTile[data-id="3"] img{filter:hue-rotate(-66deg)}
+.rbTile[data-id="4"] img{filter:sepia(1) brightness(.8) saturate(4)}
+.rbTile:before,.rbTile:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+.rbTile:before{background:linear-gradient(transparent 35%,var(--b) 96%),linear-gradient(90deg,var(--b),transparent 42%);box-shadow:inset 0 0 1.3cqw var(--h)}
+.rbTile:after{background:linear-gradient(120deg,transparent 26%,#fff7 45%,transparent 56%) -120% 0/190% 100% no-repeat;opacity:0}
+.rbTile strong{font-size:4cqw;letter-spacing:-.065em;line-height:1.3;text-shadow:0 .3cqw #09030a,.23cqw .28cqw #09030a,0 0 1.1cqw var(--h);white-space:nowrap}
+.rbTile[data-id="4"] strong{font-size:9.6cqw;line-height:1.15;color:#fff697;letter-spacing:.01em;-webkit-text-stroke:.15cqw #ffe071;text-shadow:0 .35cqw #bc5409,0 .62cqw #612701,0 0 1cqw #ff9600}
+.rbTile[data-id="3"] strong{font-size:3.16cqw}
+.rbTile small{color:var(--h);background:linear-gradient(#233043,#020307);font:italic 900 2.32cqw/1.3 Arial,sans-serif;letter-spacing:.05em;border-block:1px solid var(--h);padding:0 1.8cqw;margin:.55cqw 0 1.2cqw}
+.rbTile:first-child>*:not(img){margin-left:2.7cqw}
+.rbTile:last-child>*:not(img){margin-right:2.6cqw}
+.rbTile.dim{filter:brightness(.35) saturate(.66)}
+.rbTile.chosen{box-shadow:inset 0 0 .6cqw .52cqw #fff,inset 0 0 2.7cqw 1.1cqw var(--h)}
+#rbScreen[data-step="2"] .chosen img{scale:1.22}
+#rbScreen[data-motion=true] .rbTile img{transition:scale .18s ease-out}
+#rbScreen[data-motion=true] :is(.chosen,[data-id="4"]):after,#rbScreen[data-motion=true][data-up=true] .rbTile:after{animation:rbShine .68s ease-out}
+@keyframes rbShine{0%{background-position:120% 0;opacity:0}35%{opacity:.8}100%{background-position:-120% 0;opacity:0}}
+#rbImpact{position:absolute;inset:23% 0 0;display:grid;place-content:center;text-align:center;font-style:italic;
+ background:linear-gradient(166deg,transparent 18%,#03232be6 43%,#031321e8 59%,transparent 82%);text-shadow:0 .45cqw #00203b,0 0 1.5cqw #04f1ff}
+#rbImpact strong{font-size:10cqw;line-height:1.13;color:#fff9bd;letter-spacing:-.04em}
+#rbImpact span{font-size:3.15cqw}
+#rbImpact[data-bad=true]{text-shadow:0 .44cqw #8f0720,0 0 1.7cqw red;background:linear-gradient(166deg,transparent 18%,#570015df 43%,#20020fe8 59%,transparent 82%)}
+#route .rbLife{display:flex;gap:.68cqw;transform:skew(-19deg)}
+.rbLife i{width:6cqw;height:2.55cqw;background:#181e25;border:1px solid #434a53}
+.rbLife i.charged{background:linear-gradient(#effffe,#44ff89 40%,#008a4e 56%,#08ff98);border-color:#83ffd4;box-shadow:0 0 .7cqw #25ff9eaa}
+#route .rbCount{color:#b9ffed;font:italic 900 2.25cqw Arial}
+.rbRisk{min-width:20cqw;margin-left:2%;font:bold 2cqw sans-serif;color:#95ffff;text-align:center}
+.rbRisk[data-warn=true]{color:#fff;background:linear-gradient(90deg,transparent,#c40f28 18% 82%,transparent);padding-inline:2.5cqw}
+@media(max-width:580px){#route .rbCount,#route .rbRisk{font-size:2.6cqw}.rbLife i{height:3.45cqw}.rbTile small{font-size:2.65cqw}}
+
 /* Cabinet LCD. All sizes follow the cabinet width, including the narrow reels layout. */
 #sessionResult{
  --trim:#76f6ff;--lightning:#008fd5;--ink:#071832;
@@ -1188,6 +1237,15 @@ canvas#dcCurve{height:150px;margin-top:3px}
       <div id="boostPlay" hidden></div><div id="award" hidden></div>
       <div id="zoneMap" aria-label="前兆マップ"></div>
      </div>
+     <div id="rbScreen" aria-live="polite" role="group" hidden>
+      <div id="rbHead"><b>ドルシア攻防戦</b><span id="rbRound"></span><strong id="rbCall"></strong></div>
+      <div id="rbTiles">
+       <div class="rbTile" role="img"><img alt=""><strong></strong><small></small></div>
+       <div class="rbTile" role="img"><img alt=""><strong></strong><small></small></div>
+       <div class="rbTile" role="img"><img alt=""><strong></strong><small></small></div>
+      </div>
+      <div id="rbImpact" hidden><span id="rbMove"></span><strong id="rbHit"></strong></div>
+     </div>
      <div id="coreMeter" hidden><small>PAY OUT</small><strong></strong></div>
      <div id="signal"></div>
      <div class="mission"><span id="missionText"></span><span id="spinResult"></span></div>
@@ -1287,6 +1345,14 @@ canvas#dcCurve{height:150px;margin-top:3px}
     <select id="chooseStyle" aria-label="ブースト演出を指定"><option value="">ブースト演出を指定</option><option value="0">報酬パネル</option><option value="1">エネルギー蓄積</option><option value="2">限界突破</option></select>
     <button id="unforce">指定を解除</button>
     </fieldset>
+    <fieldset id="rbInject" hidden><legend>次の決戦ボーナス1Gに適用</legend>
+     <select id="rbForce" aria-label="決戦のテスト抽選">
+      <option value="">通常抽選</option><option value="left">左第1ベル・革命</option>
+      <option value="mid">中第1ベル</option><option value="right">右第1ベル</option>
+      <option value="joint">共闘リプレイ</option><option value="strong">強チェリー</option>
+      <option value="empty">ハズレ</option>
+     </select>
+    </fieldset>
     <p id="reservations"></p><details><summary>乱数と抽選結果</summary><pre id="dice"></pre></details>
     <details><summary>内部モードと各ゾーンの抽選表</summary><div id="zoneTable"></div></details>
     <p>強制操作は統計に含まれます。通常の試行に戻すときはリセットしてください。</p>
@@ -1345,7 +1411,7 @@ canvas#dcCurve{height:150px;margin-top:3px}
  </div>
  <div class="panel spacious">
    <h2>設定別比較</h2><p class="note">各設定の直近の高速試行と2022年初代の解析掲載値（B）。確率は1/nの分母を表示します。未確認の公表値は「—」です。</p>
-   <div id="compare"></div><details><summary>初期確率の検証結果を見る（各設定4,000万G）</summary><p class="note">保存済みの独立検証です。シード HOLDOUT-2022、設定変更あり、8,000G×5,000日、即終了。± は平均差枚の95%信頼区間の半幅。ボーナス等は通常＋CZ基準の1/nの分母です。</p><div id="baseline"></div><p class="note">公開値との機械割の差は −0.43〜＋1.09 ポイントです。区間抽選の省略、セット長の仮定、試行終了時の打ち切りなどが影響し得ます。</p></details><div class="grid" id="comparisons"></div>
+   <div id="compare"></div><details><summary>初期確率の検証結果を見る（各設定4,000万G）</summary><p class="note">保存済みの独立検証です。シード HOLDOUT-2022、設定変更あり、8,000G×5,000日、即終了。± は平均差枚の95%信頼区間の半幅。ボーナス等は通常＋CZ基準の1/nの分母です。</p><div id="baseline"></div><p class="note">公開値との機械割の差は ＋0.73〜＋1.88 ポイントです。決戦ボーナス中のベル頻度・払出、区間抽選の省略、セット長の仮定、試行終了時の打ち切りなどが影響し得ます。</p></details><div class="grid" id="comparisons"></div>
  </div>
  <div class="grid" id="histograms"></div>
  <div class="grid" id="tables"></div>
@@ -1355,6 +1421,11 @@ canvas#dcCurve{height:150px;margin-top:3px}
  <div class="heading"><h1 data-i="gear">確率設定</h1><span class="en" id="configStatus">DEFAULT</span></div>
  <p>確率は0〜1で指定します。排他分布の合計は1です。適用すると手動遊技を初期化します。過去の高速試行はそのまま残ります。</p>
  <div class="actions"><button id="importBtn">JSON読込</button><input type="file" id="file" accept=".json,application/json" hidden><button id="save" data-i="save">JSON保存</button><button id="default">初期設定に戻す</button></div>
+ <details id="rbSettings"><summary>決戦ボーナス・ドルシア攻防戦の確率</summary>
+  <p>ベルナビを規定回数消化した後、ベルの第1ナビで攻撃を決定します。敵ライフは4つ。敵パネルが2回続くと敗北します。味方が攻撃すればピンチを解除します。</p>
+  <div id="rbRates"></div>
+  <p class="note">中・右の初期配分と強・共闘役の昇格率は初代の解析値を採用。第1ナビ比率や準備中の抽選には仮定を含みます。下のJSONの rbRules で変更できます。</p>
+ </details>
  <details id="driveSettings"><summary>革命分岐・ハラキリDRIVEの確率</summary>
   <p>以下は編集中のJSONから求めた仮定値です。分岐はチャレンジでの継続決定時、DRIVEは継続セットの初期G数が50G以上になる比率です。初回は除きます。</p>
   <div id="driveRates"></div>
@@ -1544,13 +1615,13 @@ const defaults={
     ]
   ],
   "pulseBells": 8,
-  "pulseG": 3,
-  "pulseHit": [
-    0.12,
-    0.34,
-    0.8,
-    1
-  ],
+  "rbRules": {
+    "prepHit": [0, 0.10, 0.50, 1],
+    "firstMix": [0.005, 0.4975, 0.4975],
+    "middleMix": [0.495, 0.495, 0.01],
+    "rightMix": [[0, 0.99, 0.01], [0.98, 0.01, 0.01]],
+    "rankMix": [[1, 0, 0], [1, 0, 0], [0.94, 0.05, 0.01], [0, 0.95, 0.05]]
+  },
   "coreG": 50,
   "charge": 666,
   "extend": [
@@ -2325,7 +2396,7 @@ function Axiom(){
   const standbyGames=2,challengeOrder=Object.freeze([2,0,1]);
   function validate(p,base){
     const sums='rolesNormal rolesPower modeChange modeBase czMix extendMix driveMix extraMix'.split(' ');
-    const counts='navMissPay quietGap pay addG speedG highG boostG leadG stayG changeShortMax ceiling missLimit smallLimit czG pulseBells pulseG coreG charge extendBells rounds driveG upperSet judgeG extraG returnG interval'.split(' ');
+    const counts='navMissPay quietGap pay addG speedG highG boostG leadG stayG changeShortMax ceiling missLimit smallLimit czG pulseBells coreG charge extendBells rounds driveG upperSet judgeG extraG returnG interval'.split(' ');
     function check(v,b,k,path){
       function fail(msg){throw Error(path+' '+msg)}
       if(Array.isArray(b)){
@@ -2342,6 +2413,11 @@ function Axiom(){
     }
     // A saved v1 table without revealRate keeps its original per-game return draws.
     const schema={...base};
+    if(p&&typeof p==='object'&&base.rbRules&&!Object.hasOwn(p,'rbRules')&&'pulseG' in p&&'pulseHit' in p){
+      // Old per-spin wins cannot be interpreted as panel distributions.
+      p={...p,rbRules:structuredClone(base.rbRules)};
+      delete p.pulseG;delete p.pulseHit;
+    }
     if(p&&base.driveRules&&!Object.hasOwn(p,'driveRules'))p={...p,driveRules:structuredClone(base.driveRules)};
     if(p&&typeof p==='object'&&!Object.hasOwn(p,'revealRate'))delete schema.revealRate;
     if(p&&!p.normal&&p.checkpoints&&p.weights){
@@ -2388,7 +2464,7 @@ function Axiom(){
       return (v>>>0)/4294967296;
     };
   }
-  const blank=()=>({g:0,base:0,normal:0,bet:0,out:0,net:0,cz:0,wins:0,loss:0,pulse:0,core:0,bonus:0,at:0,upper:0,drive:0,branches:0,branchHits:0,opportunities:0,drive100:0,pursuits:0,chases:0,done:0,gain:0,sets:0,peakAT:0,maxGap:0,intervals:0,replays:0});
+  const blank=()=>({g:0,base:0,normal:0,bet:0,out:0,net:0,cz:0,wins:0,loss:0,pulse:0,rbDone:0,rbWins:0,rbNet:0,rbGames:0,rbChoices:0,rbUps:0,rbRevolutions:0,core:0,bonus:0,at:0,upper:0,drive:0,branches:0,branchHits:0,opportunities:0,drive100:0,pursuits:0,chases:0,done:0,gain:0,sets:0,peakAT:0,maxGap:0,intervals:0,replays:0});
   const hist=()=>({bonus:[],at:[],gap:{},gain:{},sets:{},daily:{}});
   function bin(h,x,width){let k=Math.floor(x/width)*width;h[k]=(h[k]||0)+1}
   function log(list,row){if(list.length>=100)list.shift();list.push(row)}
@@ -2732,6 +2808,72 @@ function Axiom(){
       hundred:rate>viaV?(hundred-viaV)/(rate-viaV):0};
   }
   const blindOrder=Object.freeze([1,0,2]);
+  // RB. The panel comes from the first indicated reel, never the player's preferred button.
+  const panelNames=['敵攻撃','ジー・エッジ','ヴルトガ','ハラキリブレード','革命'];
+  const rbOrders=[[[0,1,2],[0,2,1]],[[1,0,2],[1,2,0]],[[2,0,1],[2,1,0]]];
+  const RB={
+    initial(){return {hp:4,hidden:0,danger:false,panels:null,round:0,games:0}},
+    deal(m){
+      const b=m.rb,r=m.p.rbRules;
+      const mid=m.pick(r.middleMix,'中パネル');
+      b.panels=[4,mid,m.pick(r.rightMix[+(mid!==0)],'右パネル')];
+      b.round++;
+    },
+    draw(m,group,bell){
+      const b=m.rb??=this.initial(),r=m.p.rbRules;
+      const t=m.rbStep={prep:m.left>0,first:-1,up:0,hit:0,kind:-1,damage:0,end:''};
+      b.games++;
+      if(t.prep){
+        if(r.prepHit[group]&&m.rand('準備中の内部減算')<r.prepHit[group]){
+          t.hit=1;b.hidden=Math.min(3,b.hidden+1);
+        }
+      }else{
+        // Make a new row only after the previous one resolved. Non-bells retain it.
+        if(!b.panels)this.deal(m);
+        if(r.rankMix[group][0]<1){
+          t.up=m.pick(r.rankMix[group],'パネル昇格');
+          if(t.up){
+            b.panels=b.panels.map((id,i)=>i?Math.min(3,id+t.up):id);
+            m.s.rbUps++;m.event='パネル '+t.up+'段階昇格';
+          }
+        }
+        t.panels=b.panels;
+      }
+      if(bell){
+        const first=t.first=m.forced?.rbFirst??m.pick(r.firstMix,'決戦ベル第1ナビ');
+        t.order=rbOrders[first][+(m.rand('決戦ベル第2ナビ')<.5)];
+      }
+    },
+    settle(m){
+      const b=m.rb,t=m.rbStep,s=m.s;
+      if(t.prep){
+        if(!m.missed) m.left--;
+        if(m.left===0){
+          this.deal(m);m.event='ドルシア攻防戦';
+        }
+        return;
+      }
+      const kind=t.kind=t.panels[t.first];
+      s.rbChoices++;
+      if(kind===0){
+        if(b.danger)t.end='lose';
+        b.danger=true;
+        m.event='敵攻撃';
+      }else{
+        b.danger=false;
+        if(kind===4)s.rbRevolutions++;
+        // Accumulated preparation damage is announced on the first friendly attack.
+        t.damage=Math.min(b.hp,kind>=3?b.hp:kind+b.hidden);
+        b.hp-=t.damage;b.hidden=0;
+        m.event=panelNames[kind]+' −'+t.damage;
+        if(!b.hp)t.end='win';
+      }
+      if(!t.end){this.deal(m);return}
+      s.rbDone++;s.rbNet+=m.paid-3*b.games;s.rbGames+=b.games;
+      if(t.end==='win'){s.rbWins++;m.rush(true)}
+      else m.recover(0);
+    }
+  };
   class Machine {
     rand(key='内部'){return DebugManager.record(this,key,this.raw())}
     fx(){return DebugManager.record(this,'演出',this.visual())}
@@ -2741,6 +2883,8 @@ function Axiom(){
     snapshot(){
       const copy=Object.assign(Object.create(Machine.prototype),this);
       // Exactly one pending draw can exist. It always settles or is discarded by a full reset.
+      // Panel rows are immutable. Replace a row when it levels up or is dealt again.
+      if(this.rb)copy.rb={...this.rb};
       copy.f=structuredClone(this.f);copy.s={...this.s};copy.h=structuredClone(this.h);
       return copy;
     }
@@ -2753,6 +2897,7 @@ function Axiom(){
       this.p=p;this.l=p.levels[level-1];this.raw=random(String(seed));this.h=h;
       this.timing=random(seed+'|timing');this.visual=random(seed+'|view');this.presentation=random(seed+'|direction');
       this.payout=0;this.guide=null;this.unpaid=false;
+      this.rb=null;this.rbStep=null;
       this.watch=false;this.forced=null;this.czGap=0;
       this.f={clock:0,high:0,remain:0,speed:1,stocks:[],accels:[],boost:null,claims:[],wait:[],pre:null};
       DebugManager.start(this);
@@ -2777,7 +2922,7 @@ function Axiom(){
       log(this.h.bonus,[this.day||1,this.s.g,this.gap,big?'CORE':'PULSE']);
       this.gap=this.since=this.paid=this.hold=0;
       this.left=big?this.p.coreG:this.p.pulseBells;
-      this.battle=0;this.pass=big&&this.rand()<this.l.entry;
+      this.rb=big?null:RB.initial();this.rbStep=null;this.pass=big&&this.rand()<this.l.entry;
       this.event=names[this.state];
     }
     recover(i){
@@ -2915,16 +3060,18 @@ function Axiom(){
       this.account(q,amount);
       if(q===P||q===B){
         this.paid+=amount;
-        if(this.guide.collect&&!this.missed){
-          if(q===P)this.left--;else this.hold--;
+        if(q===P)RB.settle(this);
+        else{
+          if(this.guide.collect&&!this.missed)this.hold--;
+          this.finishBonus();
         }
-        if(q===B)this.finishBonus();
       }
     }
     step(interactive=false){
       if(this.unpaid)throw Error('停止待ちのゲームがあります');
       const p=this.p,s=this.s,q=this.state,power=q>=P&&q<=U;
       if(this.watch||q<=W)DebugManager.start(this);
+      this.rbStep=null;if(q!==P)this.rb=null;
       const k=this.role=RoleLottery.next(this,power);
       const group=k<3?0:k<6?1:k<8?2:3, pay=p.pay[k],bell=k===2||k===9;
       this.event='';this.replay=k===1||k===8;
@@ -2952,10 +3099,11 @@ function Axiom(){
           this.misses++;s.loss++;this.plan(true);AccelerationManager.back(this,0);this.state=N;this.left=0;this.event='CZ 終了';
         }
       }else if(q===P){
-        if(!guided)this.paid+=pay;
-        if(this.left){if(bell&&!guided)this.left--}
-        else if(this.rand()<p.pulseHit[group])this.rush(true);
-        else if(++this.battle>=p.pulseG)this.recover(0);
+        RB.draw(this,group,bell);this.forced=null;
+        if(!guided){
+          this.paid+=pay;
+          if(bell)RB.settle(this);
+        }
       }else if(q===B){
         if(!guided)this.paid+=pay;
         if(this.hold){if(bell&&!guided)this.hold--}
@@ -2992,13 +3140,13 @@ function Axiom(){
         else if(--this.left===0){if(this.set)this.finish();else this.state=N}
       }
       if(guided){
-        const order=q===P||q===B?bonusOrders[(s.g*5+priorSet)%6]:
+        const order=q===P?this.rbStep.order:q===B?bonusOrders[(s.g*5+priorSet)%6]:
           this.event.startsWith('+')?[1,2,0]:rushOrders[(s.g+3*this.set)%8];
         this.guide=new PressOrder(order);this.guide.state=q;this.guide.collect=collect;this.unpaid=true;
       }
     }
   }
-  return {WAIT,standbyGames,challengeOrder,blindOrder,driveRates,blackoutPosition,judgeChance,Machine,PressOrder,GameEngine:Machine,RoleLottery,GameCounter,ModeManager,AccelerationManager,BoostChanceManager,PrecursorManager,StageManager,EffectManager,DebugManager,validate,blank,hist,bin,names,roles};
+  return {RB,panelNames,WAIT,standbyGames,challengeOrder,blindOrder,driveRates,blackoutPosition,judgeChance,Machine,PressOrder,GameEngine:Machine,RoleLottery,GameCounter,ModeManager,AccelerationManager,BoostChanceManager,PrecursorManager,StageManager,EffectManager,DebugManager,validate,blank,hist,bin,names,roles};
 }
 if(typeof module!=='undefined')module.exports=Axiom;
 
@@ -3396,7 +3544,7 @@ function display(deferCounter=false){
   $('delta').className=s.net<0?'negative':'';
   $('rate').innerHTML=s.bet?fmt(s.out/s.bet*100,2)+'<small> %</small>':'—<small> %</small>';
   rows('stats',[['総回転数',fmt(s.g),'G'],['通常時',fmt(s.normal),'G'],['CZ間実G / 液晶G',fmt(m.czGap)+' / '+fmt(m.meter),'G'],['ボーナス間',fmt(m.gap),'G'],['AT間',fmt(m.atGap),'G'],['所持メダル',fmt(opt.credit+s.net),'枚'],['総投入 / 払出',fmt(s.bet)+' / '+fmt(s.out),'枚']]);
-  rows('hits',[['CZ 回数 / 成功率',fmt(s.cz)+' / '+pct(s.wins,s.wins+s.loss)],['決戦ボーナス',fmt(s.pulse),'回'],['革命ボーナス',fmt(s.core),'回'],['AT 初当たり',fmt(s.at),'回'],['上位AT 突入',fmt(s.upper),'回'],['革命分岐 正解 / 発生',fmt(s.branchHits)+' / '+fmt(s.branches),'回'],['DRIVE 発生',fmt(s.drive),'回'],['追撃 突入 / 加算',fmt(s.pursuits)+' / '+fmt(s.chases),'回']]);
+  rows('hits',[['CZ 回数 / 成功率',fmt(s.cz)+' / '+pct(s.wins,s.wins+s.loss)],['決戦ボーナス',fmt(s.pulse),'回'],['攻防戦 勝利 / 決着',fmt(s.rbWins)+' / '+fmt(s.rbDone)],['革命ボーナス',fmt(s.core),'回'],['AT 初当たり',fmt(s.at),'回'],['上位AT 突入',fmt(s.upper),'回'],['革命分岐 正解 / 発生',fmt(s.branchHits)+' / '+fmt(s.branches),'回'],['DRIVE 発生',fmt(s.drive),'回'],['追撃 突入 / 加算',fmt(s.pursuits)+' / '+fmt(s.chases),'回']]);
   rows('records',[['セット数',m.set],['AT残り',m.opening?'??':q===5||q===6?m.left:0,'G'],['AT獲得',fmt(m.earned),'枚'],['最高AT獲得',fmt(s.peakAT),'枚'],['最大ハマり',fmt(s.maxGap),'G'],['再遊技',fmt(s.replays),'回']]);
   $('trace').hidden=!$('debug').checked;
   $('bet').disabled=!!task||phase!=='idle';
@@ -3517,7 +3665,9 @@ function play(action){
         if(!task||!pending)return;
         if(pos===2&&action==='1')task=null;
         brake(order[pos++]);
-        const timing=DriveScene.hold()||Harakiri.delay(pos)||RushStage.delay(pos)||Direction.autoDelay(pos);
+        const decision=pos===3&&isDuel(machine)&&machine.rbStep;
+        const panelPause=decision?(decision.kind>=0||decision.up?1100:550):0;
+        const timing=panelPause||DriveScene.hold()||Harakiri.delay(pos)||RushStage.delay(pos)||Direction.autoDelay(pos);
         const delay=timing|| (pos<3?(isAim(machine,pending)?520:machine.state===7||isDuel(machine)?265:135):
           cinema.shot?lengthOf(cinema.shot):NormalScreen.hold||machine.event||!$('burst').hidden?Math.max(NormalScreen.hold,1400):360);
         const showResult=pos===3&&SessionResults.visible;
@@ -3562,6 +3712,13 @@ function strikeLabel(i){
   return (i+1)+'回目　'+(1+Math.floor(i/3))+'G・第'+(i%3+1)+'停止';
 }
 function darkSettings(v){
+  const rr=v.rbRules,percentRow=(name,a)=>[name,...a.map(n=>fmt(n*100,2)+'%')];
+  $('rbRates').innerHTML=table(['初期パネル','敵','ジー・エッジ','ヴルトガ'],[
+    percentRow('中',rr.middleMix),percentRow('右（中が敵）',rr.rightMix[0]),percentRow('右（中が味方）',rr.rightMix[1])
+  ])+table(['昇格','なし','1段階','2段階'],rr.rankMix.map((a,i)=>percentRow(['通常役','弱レア役','強レア役','共闘役'][i],a)))+
+    table(['第1ナビ','左・革命','中','右'],[percentRow('ベル成立時',rr.firstMix)])+
+    '<p>準備中の内部減算（通常・弱・強・共闘）　'+rr.prepHit.map(x=>fmt(x*100,2)+'%').join(' ／ ')+'</p>';
+
   $('driveRates').innerHTML=table(['設定','分岐 基本','分岐 上位','DRIVE 基本','DRIVE 上位'],v.levels.map((l,i)=>{
     const base=api.driveRates(v,l,false),upper=api.driveRates(v,l,true);
     return [i+1,...[base.branch,upper.branch,l.drive*v.driveRules.basicFactor,l.drive].map(r=>fmt(100*r,2)+'%')];
@@ -3588,7 +3745,7 @@ function darkSettings(v){
 }
 function edit(v,msg){$('editor').value=json(v);show('message',msg);darkSettings(v)}
 $('editor').oninput=()=>{
-  try{darkSettings(edited())}catch{$('driveRates').textContent=$('darkRows').textContent='JSON の入力を確認してください。'}
+  try{darkSettings(edited())}catch{$('rbRates').textContent=$('driveRates').textContent='JSON の入力を確認してください。'}
 };
 $('undo').onclick=()=>edit(cfg,'編集中の変更を破棄しました');
 $('default').onclick=()=>edit(defaults,'初期値を読み込みました。適用で確定します');
@@ -3600,7 +3757,7 @@ $('importBtn').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   try{
-    const v=await file.text();attempt(()=>{const parsed=JSON.parse(v);edit(api.validate(parsed,defaults),parsed.normal?'読込完了。適用で確定します':'旧版を読込完了。旧短縮・前兆・規定表は新しい通常時の初期値に置換します')});
+    const v=await file.text();attempt(()=>{const parsed=JSON.parse(v);edit(api.validate(parsed,defaults),!parsed.rbRules?'旧版を読み込みました。決戦ボーナスの旧3G抽選を新しいパネル抽選の初期値に置換しました。適用で確定します':parsed.normal?'読込完了。適用で確定します':'旧版を読込完了。旧短縮・前兆・規定表は新しい通常時の初期値に置換します')});
   }catch(err){show('message',err.message)}
   e.target.value='';
 };
@@ -4204,7 +4361,7 @@ function lcd(m){
     $('cells').innerHTML=Array.from({length:count},(_,i)=>'<i class="'+(i<Math.floor(lit)?'lit':'')+'"></i>').join('');
   }
   $('cabinet').className='machine'+(m.set?(active?' nova':' orbit'):q>=2&&q<=4?' bonus':'');
-  const title=[api.names[0],approach,'ゲート '+['α','β','γ'][m.kind],m.left?'決戦ボーナス':'突破戦','革命ボーナス','革命RUSH','超革命RUSH','ハラキリチャレンジ','再起動ゾーン','スタンバイ'][q];
+  const title=[api.names[0],approach,'ゲート '+['α','β','γ'][m.kind],m.left?'決戦ボーナス':'ドルシア攻防戦','革命ボーナス','革命RUSH','超革命RUSH','ハラキリチャレンジ','再起動ゾーン','スタンバイ'][q];
   show('mode',['NORMAL MODE','ALERT  /  '+(m.left<=3?'03':m.left<=10?'02':'01'),'GATE CHALLENGE',m.left?'BONUS  /  01':'FINAL ATTACK','BONUS  /  02','SET  '+String(m.set).padStart(2,'0'),'HYPER  /  SET '+m.set,'LINK CHECK','REBOOT','STANDBY'][q]);
   show('state',title);$('state').className=title.length>8||q===3||q===4?'tight':'';
   let counter='残り',value=m.left,unit='G',ratio=0,tip='',badge='';
@@ -4219,8 +4376,8 @@ function lcd(m){
     case 2:
       ratio=m.left/p.czG;tip=gateHints[m.kind];badge='CZ';break;
     case 3:
-      if(m.left){counter='残りベル';unit='回';ratio=1-m.left/p.pulseBells;tip='ベルを集めて突破戦へ'}
-      else{value=p.pulseG-m.battle;ratio=value/p.pulseG;tip='突破成功でAT突入'}
+      if(m.left){counter='残りベル';unit='回';ratio=1-m.left/p.pulseBells;tip='ベルを集めてドルシア攻防戦へ'}
+      else{counter='敵ライフ';unit='';value=m.rb?.hp??4;ratio=value/4;tip='撃破でRUSH突入'}
       badge='払出 '+m.paid+' 枚';break;
     case 4:
       ratio=m.paid/p.charge;tip='払出 '+m.paid+' / '+p.charge+' 枚';
@@ -4253,11 +4410,15 @@ function panelLights(m){
   show('payDigits',String(!pendingBet&&m.role>=0?m.payout:0).padStart(2,'0'));
   all('#indicators span').forEach((el,i)=>el.classList.toggle('on',[pendingBet||m.replay,!spin&&(bet||m.replay),m.replay&&!spin][i]));
   $('push').disabled=spin||!!task;
-  syncPanel(m);promptLine();ambient(m);
+  syncPanel(m);promptLine();ambient(m);RBScreen.draw(m);
 }
 function promptLine(){
   const start=phase==='bet'||machine.replay;
   if(testIndex>=0)return;
+  if(pending?.rbStep?.order&&!task){
+    const g=pending.guide;
+    show('prompt',g.missed?'押し順ミス　｜　残りのリールを停止':'次は '+('左中右'[g.order[g.hits.length]])+'リールを停止');return;
+  }
   if(pending?.choice){
     const hits=pending.guide.hits;
     show('prompt',task?'革命分岐　｜　自動選択':!hits.length?'中リールを停止':hits[0]===1&&hits.length===1?'左か右を選択':'残りのリールを停止');return;
@@ -4304,7 +4465,7 @@ function stopFX(i,next){
     if(rest)show('prompt','押し順ミス　｜　残りのリールを停止');
   }
   if(DriveScene.stop(next,rest)||Harakiri.stop(i,rest))return;
-  landed(i,next,rest);
+  landed(i,next,rest);RBScreen.stop(next,rest);
   const quiet=lampStop(rest),entry=!rest&&!RushStage.active(machine)&&RushStage.active(next)&&next.set===1;
   if(!RushStage.stop(i,rest,next.missed)&&!entry&&!quiet&&!(machine.state<=1&&next.turn.cue?.beat==='silence'))CabinetSound.play(machine.state<=1&&next.turn.cue?.special===2?'alternate':'stop',2-rest);
   if(speedFactor()&&!reduced.matches){
@@ -4329,7 +4490,7 @@ function hideBurst(){
 // BET and lever clear only presentation state. Confirmed sounds, including
 // delayed payouts, run on the audio clock until completion or explicit cancel.
 function clearScene(keepStandby=false){
-  RushStage.clear();NormalScreen.clear();lightReset();reels.forEach(r=>r.classList.remove('locked'));
+  RBScreen.hide();RushStage.clear();NormalScreen.clear();lightReset();reels.forEach(r=>r.classList.remove('locked'));
   if(!keepStandby||cinema.shot?.k!=='standby')hideBurst();
   $('telemetry').hidden=true;$('guideOrder').hidden=true;
   if(DataCounter.panel.disabled&&machine)DataCounter.render(machine);
@@ -4363,7 +4524,6 @@ function outcome(old,m){
   if(change&&q===7)return ['RUSH','ハラキリチャレンジ',m.left+'G以内にVを掴み取れ！','hTitle'];
 
   if(change&&old.q===2)return ['GATE CLOSED','離脱','次の航路へ','lose'];
-  if(q===3&&old.left&&!m.left)return ['FINAL ATTACK','突破戦',cfg.pulseG+'G 勝負','alarm'];
   if(q===4&&old.paid<cfg.charge&&m.paid>=cfg.charge)return ['FULL POWER','目標達成','AT 突入確定','prize',true];
   if(m.event.startsWith('充電'))return ['CHARGE','HOLD',m.hold+' ベルまで減算停止','charge'];
 
@@ -4408,7 +4568,7 @@ function reveal(old,m){
     Harakiri.waitScreen(m.left);return;
   }
   hideBurst();
-  if(DriveScene.finish(m))return;
+  if(RBScreen.finish(m)||DriveScene.finish(m))return;
   if(!speedFactor())return;
   if(old&&old.q!==m.state&&(m.state===8||m.state===0&&old.set)){cue('lose');return}
   if(old?.q<=1&&m.state!==5&&NormalScreen.finish(old,m))return;
@@ -4443,7 +4603,10 @@ function reveal(old,m){
   }else openResult(data);
 }
 $('push').onclick=()=>{
-  if(SessionResults.visible){SessionResults.hide();promptLine();return}
+  if(SessionResults.visible){
+    if(machine.rbStep?.end){RBScreen.hide();routeMap(machine)}
+    SessionResults.hide();promptLine();return;
+  }
   if(DriveScene.hold()){hideBurst();promptLine();return}
   if(Harakiri.skipToV())return;
   if(demo.active){if(demo.answer)demo.answer();return}
@@ -4518,12 +4681,13 @@ function routeMap(m){
     rail.innerHTML='<span>航路 MAP</span>'+m.f.zones.slice(start,start+5).map((z,j)=>'<b data-rank="'+z.color+'">'+(start+j+1)*100+'</b>').join('');
     rail.title='液晶の前兆マップと連動　白 ＜ 青 ＜ 赤';return;
   }
+  if(isDuel(m)&&m.rb){RBScreen.life(m.rb);return}
   if(q===7){Harakiri.track(m.left,m.p.judgeG);return}
   const left=RushStage.remaining(m);
   const count=q===8?p.returnG-m.left+1:m.set;
   const map=[
     [],['SIGNAL','前兆　残り '+m.left+'G'],['CHANCE','ゲート '+['α','β','γ'][m.kind]+'　残り '+m.left+'G'],
-    ['決戦ボーナス',m.left?'ベル '+(p.pulseBells-m.left)+' / '+p.pulseBells:'突破戦　残り '+(p.pulseG-m.battle)+'G'],
+    ['決戦ボーナス',m.left?'ベル '+(p.pulseBells-m.left)+' / '+p.pulseBells:'ドルシア攻防戦'],
     ['革命ボーナス',m.hold?'HOLD　残り '+m.hold+' ベル':'払出 '+m.paid+' / '+p.charge+' 枚'],
     ['RUSH','SET '+count+'　残り '+left+'G'],['超RUSH','SET '+count+'　残り '+left+'G'],
     ['RUSH','ハラキリチャレンジ　残り '+m.left+'G'],['REBOOT',count===p.returnG?'FINAL　最終ゲーム':'次回 '+count+' / '+p.returnG+'G'],
@@ -5385,17 +5549,16 @@ function leverCall(left){
 }
 function isAim(m,next){return [5,6].includes(m.state)&&next.event.startsWith('+')}
 function isDuel(m){return m.state===3&&!m.left}
-function sequence(q,n,left,aim){
-  const duel=q===3;
+function sequence(n,left,aim){
   const target=all('#guideOrder b').findIndex(el=>el.classList.contains('next')&&!el.classList.contains('off'));
   const instruction=target<0?'金翼を揃えろ！':(n===2?'最後は':n===1?'次は':'')+['左','中','右'][target]+'リールを停止！';
-  cinema.run({k:aim?'aim':duel?'duel':'cue',n,left,a:aim?'金翼揃い':duel?'決戦ボーナス  ／  突破戦':'ハラキリチャレンジ',d:aim?instruction:n===2?'最終停止で決着！':duel?'機竜を撃破せよ！':'紋章を奪い取れ！'});
+  cinema.run({k:aim?'aim':'cue',n,left,a:aim?'金翼揃い':'ハラキリチャレンジ',d:aim?instruction:n===2?'最終停止で決着！':'紋章を奪い取れ！'});
 }
 function stageSpin(m,next,n=0){
   if(!speedFactor())return;
   const aim=isAim(m,next);
-  if(aim||isDuel(m)){
-    sequence(m.state,n,isDuel(m)?m.p.pulseG-m.battle:m.left,aim);
+  if(aim){
+    sequence(n,m.left,aim);
     if(!n&&!RushStage.controls(m))hitAudio('wind');
   }
 }
@@ -5487,7 +5650,7 @@ function hitAudio(kind){CabinetSound.play(kind)}
 // but never calls step(), reads the next role, or touches the stats/PRNG.
 const clips={
   drive:'金翼揃い ＋500G',link:'ハラキリチャレンジ',nova:'3基点灯・上位AT',
-  core:'革命ボーナス',pulse:'決戦ボーナス 突破戦',rush:'AT 突入・15枚役',over:'3,000枚突破'
+  core:'革命ボーナス',pulse:'ドルシア攻防戦',rush:'AT 突入・15枚役',over:'3,000枚突破'
 };
 $('scenePick').innerHTML=Object.entries(clips).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('');
 function demoAfter(ms,fn){
@@ -5575,7 +5738,7 @@ function showDemo(key){
     stops.forEach(b=>{b.disabled=false;b.classList.add('running')});
     hint('停止ボタンで操作　・　自動でも進みます');
     const left=order.slice();
-    const guide=key==='rush'||key==='core'?new api.PressOrder(order):null;
+    const guide=key==='rush'||key==='core'||duel?new api.PressOrder(order):null;
     let id;
     function autoBrake(){id=demoAfter(key==='rush'?[0,310,320,1740][left.length]:850,()=>demo.brake(left[0]))}
     demo.brake=i=>{
@@ -5585,7 +5748,7 @@ function showDemo(key){
       if(guide?.missed)nav.hidden=true;
       const r=reels[i];r.classList.remove('rolling');
       stops[i].classList.remove('running');stops[i].disabled=true;
-      land(i,(guide?.missed?ReelController.miss:drive?ReelController.gold:ReelController.positions(key==='rush'||key==='core'?2:1,4))[i]);
+      land(i,(guide?.missed?ReelController.miss:drive?ReelController.gold:ReelController.positions(key==='rush'||key==='core'||duel?2:1,4))[i]);
       if(drive)gild(i);
       all('#guideOrder b')[i].classList.add('off');indicate();
       if(!left.length){nav.hidden=true;demo.brake=null}else autoBrake();
@@ -5628,21 +5791,24 @@ function showDemo(key){
     });
   }else if(key==='over')hold({k:'over',a:'RUSH TOTAL',b:'3,000 OVER',d:'獲得 3,009 枚'});
   else{
-    if(duel)release({k:'bonus',a:'決戦開始',b:'決戦ボーナス',d:'機竜を撃破せよ！',blue:true});
+    if(duel){
+      hint('第1ナビで攻撃決定');
+      RBScreen.preview(rolling,()=>hold({k:'entry'}));return;
+    }
     const start=()=>{
       finishFilm();
       $('lever').classList.add('pulled');demoAfter(180,()=>$('lever').classList.remove('pulled'));
       rolling(drive?[1,2,0]:[0,1,2],rest=>{
         if(rest){
-          sequence(duel?3:7,3-rest,3,drive);
+          sequence(3-rest,3,drive);
           return;
         }
         box.classList.remove('dark');
         if(drive){
           ask({k:'drive',games:500});
-        }else if(duel)ask({k:'entry',a:'撃破成功！',b:'革命RUSH',d:'SET 1　｜　20 G 開始'});
+        }
       },drive);
-      sequence(duel?3:7,0,3,drive);
+      sequence(0,3,drive);
     };
     hint('まもなくリールが回転します');
     if(drive)start();
@@ -6289,6 +6455,133 @@ const DriveScene=(()=>{
   }
   function hold(){return ['fork','grant','chain'].includes(cinema.shot?.k)?cinema.shot.n===3?2350:cinema.shot.n?450:1230:0}
   return {live,stop,finish,hold};
+})();
+
+// RB LCD. Only settled outcomes and the current bell's navigation enter this view.
+// No game timers or draws. BET / lever replace the previous action immediately.
+const RBScreen=(()=>{
+  const root=$('rbScreen'),tiles=[...root.querySelectorAll('.rbTile')];
+  const art=['dragon','falcon','strike','strike','falcon'].map(k=>document.querySelector('#space .scene.'+k).src);
+  const motion=()=>!reduced.matches&&(demo.active||speedFactor()&&speedFactor()<5);
+  let shown='',resultG=-1;
+  function hide(){
+    if(root.hidden)return;
+    root.hidden=true;shown='';resultG=-1;
+    root.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  }
+  function life(b){
+    const rail=$('route');
+    rail.title='敵ライフ '+b.hp+' / 4'+(b.danger?'　次の敵攻撃で敗北':'');
+    rail.innerHTML='<span>敵ライフ</span><div class="rbLife" role="img" aria-label="'+rail.title+'">'+
+      [0,1,2,3].map(i=>'<i class="'+(i<b.hp?'charged':'')+'"></i>').join('')+
+      '</div><strong class="rbCount">'+b.hp+' / 4</strong><em class="rbRisk" data-warn="'+b.danger+'">'+
+      (!b.hp?'撃破成功':b.danger&&b===machine.rb&&machine.rbStep?.end==='lose'?'敗北':b.danger?'次の敵攻撃で敗北':'撃破でRUSH')+'</em>';
+  }
+  function paint(b,row,first=-1,part=0,up=0,hit=null){
+    const state=[row.join(''),first,part,b.round,b.hp,b.danger,up,hit?.damage,hit?.end].join('/');
+    if(shown===state&&!root.hidden)return;
+    shown=state;
+    root.hidden=false;root.dataset.warn=String(b.danger);root.dataset.step=part;
+    root.dataset.motion=String(!!motion());root.dataset.up=String(up>0);
+    root.dataset.selected=first;root.dataset.end=hit?.end||'';
+    let line=b.danger?'次の敵攻撃で敗北':'第1ナビで攻撃決定';
+    if(up)line='パネル '+up+'段階昇格！';
+    if(first>=0){
+      const id=row[first];
+      line=part===0?'第1ナビで攻撃決定':part===1?api.panelNames[id]:
+        part===2?(id===0?'敵、攻撃開始！':'攻撃開始！'):
+        hit.end==='win'?'撃破！　RUSH突入':hit.end==='lose'?'敗北':id===0?'次の敵攻撃で敗北':'ライフ −'+hit.damage;
+    }
+    show('rbCall',line);
+    show('rbRound','ROUND '+String(b.round).padStart(2,'0'));
+    tiles.forEach((el,i)=>{
+      const id=row[i],focus=i===first;
+      el.dataset.id=id;
+      el.classList.toggle('chosen',focus);
+      el.classList.toggle('dim',first>=0&&!focus);
+      const photo=el.querySelector('img');
+      if(photo.dataset.id!==String(id)){photo.src=art[id];photo.dataset.id=id}
+      el.querySelector('strong').textContent=api.panelNames[id];
+      el.querySelector('small').textContent=id===0?'ENEMY':id===4?'VICTORY':id===3?'一撃撃破':'攻撃力 '+(id===1?'◆':'◆◆');
+      el.setAttribute('aria-label','左中右'[i]+'　'+api.panelNames[id]+(focus?'　選択':''));
+      if(!motion())return;
+      if((up&&i)||(focus&&part===1)){
+        el.animate([{filter:'brightness(3) saturate(.5)'},{filter:'brightness(1)'}],310);
+      }
+    });
+    const impact=$('rbImpact');
+    impact.hidden=!hit;
+    if(hit){
+      impact.dataset.bad=String(hit.kind===0);
+      show('rbHit',hit.end==='win'?'撃破！':hit.end==='lose'?'敗北':hit.kind===0?'危機':'−'+hit.damage);
+      show('rbMove',api.panelNames[hit.kind]+(hit.up?'　↑'+hit.up+'段階':''));
+      if(motion()){
+        impact.animate([{opacity:0,transform:'scale(1.45)'},{opacity:1,transform:'scale(.96)',offset:.55},{transform:'none'}],240);
+        $('rbTiles').animate([{filter:'brightness(2)'},{filter:'brightness(1)'}],290);
+      }
+    }
+    root.setAttribute('aria-label','ドルシア攻防戦　'+line+'　敵ライフ残り'+b.hp);
+  }
+  function draw(m){
+    if(!isDuel(m)||!m.rb?.panels){
+      if(!root.hidden)hide();
+      return;
+    }
+    const t=m.rbStep,spin=pending?.rbStep;
+    if(spin){
+      // Do not disclose an upgrade, or a newly dealt row, before settlement.
+      paint(m.rb,m.rb.panels,spin.first,pending.guide?.hits.length||0);
+    }else if(phase==='idle'&&t&&!t.prep&&t.kind>=0){
+      paint({...m.rb,round:m.rb.round-1},t.panels,t.first,3,t.up,t);
+    }else paint(m.rb,m.rb.panels,-1,0,phase==='idle'?t?.up:0);
+  }
+  function stop(m,rest){
+    const t=m.rbStep;
+    if(!t||t.prep||!rest)return;
+    draw(machine);
+    if(t.order&&!task&&!m.missed)show('prompt','次は '+('左中右'[t.order[3-rest]])+'リールを停止');
+    if(t.first>=0&&rest===1&&speedFactor())cue(t.panels[t.first]?'slash':'alarm');
+  }
+  function finish(m){
+    const t=m.rbStep;
+    if(!t)return false;
+    if(t.prep){
+      if(m.left)return false;
+      if(speedFactor())cue('duel');
+      return true;
+    }
+    if(t.end){
+      // Present a brief impact above the actual result. No input lock.
+      if(motion()){
+        const b=m.rb;
+        paint(b,t.panels,t.first,3,t.up,t);
+        life(b);
+        resultG=m.s.g;
+        root.animate([{opacity:1},{opacity:1,offset:.72},{opacity:0}],
+          {duration:810/speedFactor()}).onfinish=()=>{
+            if(resultG===m.s.g){hide();routeMap(machine)}
+          };
+      }
+      return false;
+    }
+    if(speedFactor()&&(t.up||t.kind>=0))cue(t.kind===0?'alarm':t.up?'charge':'boom');
+    return true;
+  }
+  function preview(rolling,done){
+    const b={hp:4,danger:true,round:2},row=[4,3,2];
+    paint(b,row);life(b);
+    demoAfter(850,()=>{
+      paint(b,row,1);
+      rolling([1,2,0],(rest,missed)=>{
+        if(rest){paint(b,row,1,3-rest);return}
+        show('payDigits',missed?'00':'15');
+        b.hp=0;b.danger=false;life(b);
+        paint(b,row,1,3,0,{damage:4,kind:3,end:'win'});
+        demoAfter(830,()=>{hide();done()});
+      });
+    });
+  }
+  return {draw,stop,finish,hide,life,preview};
 })();
 
 'use strict';
@@ -7112,6 +7405,13 @@ const DeveloperPanel={
       if(!e.target.matches('button'))return;
       const [,key,v]=this.tests[e.target.value];this.set(key,machine.forced?.[key]===v?null:v);
     };
+    $('rbForce').onchange=e=>{
+      if(machine.state!==3||pending||task||demo.active)return;
+      const map={left:[2,0],mid:[2,1],right:[2,2],joint:[8],strong:[6],empty:[0]};
+      const test=map[e.target.value];
+      machine.forced=test?{role:test[0],rbFirst:test[1],rbTest:e.target.value}:null;
+      display();
+    };
     $('unforce').onclick=()=>{machine.forced=null;display()};
   },
   set(key,v){
@@ -7125,6 +7425,10 @@ const DeveloperPanel={
     if($('tools').hidden)return;
     const f=m.f,t=m.turn,a=f.pre;
     const names=this.tests.filter(([,k,v])=>m.forced?.[k]===v).map(([l])=>l);
+    $('inject').hidden=m.state===3;
+    $('rbInject').hidden=m.state!==3;
+    $('rbInject').disabled=!!pending||!!task||demo.active;
+    $('rbForce').value=m.forced?.rbTest||'';
     $('inject').disabled=!!task||!!pending||m.state>1||demo.active;
     $('chooseStage').value=m.forced?.stage??'';
     $('chooseStory').value=m.forced?.story??'';
@@ -7133,7 +7437,7 @@ const DeveloperPanel={
     if(m.forced?.style!=null)names.push($('chooseStyle').selectedOptions[0].textContent);
     all('#forceButtons button').forEach((b,i)=>b.setAttribute('aria-pressed',names.includes(this.tests[i][0])));
     if(m.forced?.stage!=null)names.push(areas[m.forced.stage]);
-    show('reservations',m.state>1?'通常時に指定できます':names.length?'予約　'+names.join(' ＋ '):'予約なし');
+    show('reservations',m.state===3?(m.forced?'次の1Gのみ指定中':'ベルの第1ナビに対応するパネルで判定します'):m.state>1?'通常時に指定できます':names.length?'予約　'+names.join(' ＋ '):'予約なし');
     const next=f.zones[f.next];
     if($('zoneTable').parentElement.open)Journal.zones(m);
     show('trace',[
@@ -7145,6 +7449,8 @@ const DeveloperPanel={
       'ブースト '+f.stocks.length+'個　'+(f.boost?'消化中 残'+f.boost.left+'G':'')+'　予約 '+f.stocks.map(x=>Math.max(0,x-f.clock)+'G').join(' '),
       (a?(a.real?'本前兆':'フェイク')+' 消化'+a.used+' 残'+m.left+'G ('+a.lead+'＋'+a.stay+'＋'+a.length+')':'前兆なし')+'　待ち '+f.wait.length,
       '次 '+areas[f.nextStage]+'　演出ID '+(t.cue?.id||0)+' '+(t.cue?.beat||notices[t.cue?.id]||'')+'　特殊 '+(t.cue?.special||0)+'　保留 '+f.claims.map(rewardName).join(' '),
+      ...(m.rb?['決戦　準備ベル残 '+m.left+' ／ 表示ライフ '+m.rb.hp+' ／ 隠れ減算 '+m.rb.hidden+' ／ '+(m.rb.danger?'ピンチ':'通常'),
+        'パネル '+(m.rbStep?.panels||m.rb.panels||[]).map(i=>api.panelNames[i]).join('・')+'　昇格 '+(m.rbStep?.up||0)+'段階　今回のダメージ '+(m.rbStep?.damage||0)]:[]),
       'CZ連敗 '+m.misses+'　決戦ボーナス連続 '+m.streak+'　AT保留 '+m.stock,
       m.choice?'革命分岐 '+(m.choice.win===null?'選択中':m.choice.win?'V揃い':'継続のみ'):'プチュン '+(m.blackout===null?'未判定':m.blackout?m.blackout+'停止目':'非当選'),
       '初期G '+(m.opening?m.left:'—')+'　追撃予約 '+(m.chain?Math.round(m.chain.rate*100)+'%':'なし')+'　累計 '+(m.driveStep?.total||0)+'G',
@@ -7157,15 +7463,20 @@ DeveloperPanel.setup();
 
 // Replay a real prefix with the shared engine. No forced roles, special mode or stored outcome.
 const highlights={
+  rb:[4,732,'ドルシア攻防戦・初戦から'],
+  rbPrep:[33,1351,'決戦ボーナス・ベル8回の準備から'],
+  rbBlade:[892,281,'ドルシア攻防戦・ピンチから昇格'],
+  rbRevolution:[5,421,'ドルシア攻防戦・左ナビ'],
+  rbLoss:[28,912,'ドルシア攻防戦・敵の連続攻撃'],
   rush:[1,373,'RUSH開始・BGM再生'],
   challenge:[99,221,'STANDBY 2G・ハラキリチャレンジ'],
   branch:[3,1101,'革命分岐・中から2択'],
-  branchRight:[5,1513,'革命分岐・別のシード'],
-  branchChain:[423,523,'革命分岐から追撃のチャンス'],
+  branchRight:[33,1391,'革命分岐・別のシード'],
+  branchChain:[322,1193,'革命分岐から追撃のチャンス'],
   drive50:[10,810,'ハラキリDRIVE・50G'],
   drive100:[10,684,'ハラキリDRIVE・100G'],
-  pursuit:[152,1577,'100Gから追撃ドライブ'],
-  rushResult:[5,840,'超革命RUSH・最終リザルト'],
+  pursuit:[106,1749,'100Gから追撃ドライブ'],
+  rushResult:[5,1614,'超革命RUSH・最終リザルト'],
   bonusResult:[7,759,'革命ボーナス・リザルト'],
   pulseResult:[2,174,'決戦ボーナス・リザルト'],
   campus:[407,0,'掲示板と放課後の学園便'],
@@ -7717,11 +8028,14 @@ function analyze(){
   show('curveTitle',isBatch?'最終日の差枚グラフ':'差枚グラフ');
   lineChart('curve',r.curve);
   let fields=[['CZ / ボーナス / AT 回数',[s.cz,s.bonus,s.at].map(v=>fmt(v)).join(' / ')],['分母（通常＋CZ）',[s.cz,s.bonus,s.at].map(n=>avg(s.base,n)).join(' / ')],['分母（全G）',[s.cz,s.bonus,s.at].map(n=>avg(s.g,n)).join(' / ')],['AT平均獲得枚数',avg(s.gain,s.done)],['AT平均セット数',avg(s.sets,s.done)],['最高AT獲得枚数',fmt(s.peakAT)],...stats(r)];
+  fields.push(['決戦 勝利 / 決着',fmt(s.rbWins)+' / '+fmt(s.rbDone)],['決戦 RUSH直行率',pct(s.rbWins,s.rbDone)],
+    ['決戦 平均純枚 / 消化G',avg(s.rbNet,s.rbDone)+' / '+avg(s.rbGames,s.rbDone)],
+    ['パネル決定 / 昇格 / 革命',fmt(s.rbChoices)+' / '+fmt(s.rbUps)+' / '+fmt(s.rbRevolutions)]);
   fields.push(['革命分岐 正解 / 発生',fmt(s.branchHits)+' / '+fmt(s.branches)+'　'+pct(s.branchHits,s.branches)],
     ['DRIVE / 継続セット',fmt(s.drive)+' / '+fmt(s.opportunities)+'　'+pct(s.drive,s.opportunities)],
     ['追撃突入 / 100G以上',fmt(s.pursuits)+' / '+fmt(s.drive100)+'　'+pct(s.pursuits,s.drive100)],
     ['追撃による追加G数',fmt(100*s.chases)+' G']);
-  $('means').innerHTML=fields.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'<p class="note">分母はCZ・ボーナス・AT順。平均ATは完了分のみ。日別最終差枚の区間は正規近似です。少数試行や据え置きでは参考値です。</p>';
+  $('means').innerHTML=fields.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'<p class="note">分母はCZ・ボーナス・AT順。平均ATと決戦の勝率・平均は完了分のみ。決戦は引き戻しを除きます。日別最終差枚の区間は正規近似です。少数試行や据え置きでは参考値です。</p>';
   compare();
   const plots=[['gap','ボーナス初当たり（100G幅）'],['gain','AT獲得（500枚幅）'],['sets','AT連チャン（セット）'],['daily','最終差枚（1,000枚幅）']];
   $('histograms').innerHTML=plots.map(([k,t])=>plotBox(k,t)).join('');
@@ -7737,8 +8051,8 @@ function csv(name,rows){
   download(name+'.csv','\uFEFF'+rows.map(r=>r.join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
 $('csv').onclick=()=>{
-  const r=current(),keys=['day','g','base','normal','bet','out','net','end','dd','cz','wins','loss','pulse','core','bonus','at','upper','drive','opportunities','branches','branchHits','drive100','pursuits','chases','done','gain','sets','intervals','replays'];
-  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','決戦ボーナス','革命ボーナス','ボーナス','AT','上位','DRIVE','継続セット初G','革命分岐','分岐正解','DRIVE100G以上','追撃突入','追撃100G回数','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','機械割%'],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:''])]);
+  const r=current(),keys=['day','g','base','normal','bet','out','net','end','dd','cz','wins','loss','pulse','core','bonus','at','upper','drive','opportunities','branches','branchHits','drive100','pursuits','chases','done','gain','sets','intervals','replays','rbDone','rbWins','rbNet','rbGames','rbChoices','rbUps','rbRevolutions'];
+  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','決戦ボーナス','革命ボーナス','ボーナス','AT','上位','DRIVE','継続セット初G','革命分岐','分岐正解','DRIVE100G以上','追撃突入','追撃100G回数','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','決戦完了','決戦勝利','決戦完了純枚','決戦完了G','パネル決定','パネル昇格','革命パネル','機械割%'],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:''])]);
 };
 $('history').onclick=()=>{
   const h=current().h;
@@ -7752,6 +8066,9 @@ $('sources').insertAdjacentHTML('beforeend',
   '<h3>革命分岐とハラキリDRIVE</h3><p>B　ハラキリチャレンジ中の分岐で継続濃厚。中を止め、左右の2択正解でV揃い、100G以上。失敗しても継続。50G以上のセットは継続後のレバーで告知。超革命RUSHでは設定6が設定1の約3倍。100G表示時の追撃は非経由で約18%、分岐経由で約25%。レア役で追撃へ。継続は31%または77%。</p>'+
   '<p><a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/12538/">なな徹・分岐と追撃</a> ／ <a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/25470/">超革命RUSH</a> ／ DMMぱちタウン・ちょんぼりすた（上記）</p>'+
   '<p>C　設定別の絶対率と分岐発生率は未確認です。初回20G、上位の50G以上を設定順に '+defaults.levels.map(l=>fmt(100*l.drive,1)+'%').join('、')+'、基本はその半分と仮定。100G枠の半分を2択成功に配分。継続セットの最初の1Gで告知し、追撃は1Gごとに100G加算。確率設定から変更できます。</p>');
+$('sources').insertAdjacentHTML('beforeend',
+  '<h3>決戦ボーナス・ドルシア攻防戦</h3><p>B　<a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/12536/">なな徹・決戦ボーナス</a> ／ DMMぱちタウン。準備中の共闘役で内部減算。ベルナビ8回後、敵ライフ4から第1ナビで攻撃を決定。敵の攻撃が2回連続すると敗北。AT期待度約35%、平均約110枚。</p>'+
+  '<p>C　弱・強レア役の準備中減算率、共通ベルの比率、攻撃時の減算処理、共闘ベルと昇格の処理順、ナビミス時の挙動は仮定です。バトルも準備中と同じ役分布と払出を使うため、初期値での10万回試行は勝率36.00%、平均132.76枚です。公開目安より約23枚多くなりました。</p>');
 $('guide').innerHTML='<p>役順　'+api.roles.join(' → ')+'。4分類は通常3役、弱3役、強2役、共闘3役。分布以外の確率は独立した条件付き抽選です。</p>'+[
  'navMissPay　ナビ不正解時の払出。初期値0枚は仮定。0〜14枚、成立役の払出が上限。自動遊技と高速試行は全問正解',
  'rolesNormal / rolesPower / pay　通常系・増加系の役分布と払出枚数',
@@ -7765,7 +8082,8 @@ $('guide').innerHTML='<p>役順　'+api.roles.join(' → ')+'。4分類は通常
  'ceiling　実G天井。missLimit / smallLimit　CZ連敗・決戦ボーナス連続の救済閾値',
  'normal.direction　hangarSignal 格納庫示唆、ambientCity 都市比率、dialogue 会話率、gold 金色率、silent 無音率、quietGap 強予告間隔、redLine 赤会話、cutIn 大型カットイン、falseBoost ガセ予告、boostCue 予告の段階別発生率、finalPush 最終PUSH。2要素は本／偽の順',
  'czG / czMix / czHit　CZ長、αβγ分布、系統ごとの役別成功率',
- 'pulseBells / pulseG / pulseHit　必要ベル、判定G、4分類別成功率',
+ 'pulseBells　決戦準備のベル回数。rbRules.prepHit は4分類の内部減算率。firstMix はベルの左（共通）・中・右の第1ナビ比率',
+ 'rbRules.middleMix / rightMix　敵・ジー・エッジ・ヴルトガの順。右は中が敵／味方の2行。rankMix は4分類ごとに昇格なし・1段階・2段階の順',
  'coreG / charge / extend　基本G、目標払出、4分類別延長率。extendMix / extendBells　振分・延長ベル数',
  'rounds / longRate　短・長Gと基本・上位の長選択率。初回は長。8セット目以降は driveRules.lateLong を使用。いずれもDRIVEを除く',
  'driveG / driveMix　DRIVEのG数と全体振分。上位の選択率は levels の drive、基本はそこに driveRules.basicFactor を乗算',
@@ -7780,7 +8098,7 @@ $('guide').innerHTML='<p>役順　'+api.roles.join(' → ')+'。4分類は通常
 ].map(t=>'<p>'+t+'</p>').join('');
 let redraw;
 window.onresize=()=>{clearTimeout(redraw);redraw=setTimeout(()=>{if(!$('analysis').hidden)analyze();if(!$('play').hidden)display()},90)};
-const baseline=[["1", "97.11", "494.25", "1091.68", "281.42", "961.69", "7.20", "-692.57", "119.48"], ["2", "97.87", "491.76", "1083.42", "279.16", "972.44", "7.17", "-511.69", "121.35"], ["3", "100.40", "487.66", "1061.50", "277.77", "1028.62", "7.20", "96.67", "128.03"], ["4", "103.75", "482.68", "1020.90", "273.13", "1090.73", "7.21", "899.77", "135.44"], ["5", "108.49", "473.09", "982.50", "267.78", "1183.75", "7.15", "2036.95", "144.87"], ["6", "115.89", "465.26", "930.22", "262.17", "1358.06", "7.30", "3813.66", "164.12"]];
+const baseline=[["1", "98.19", "494.37", "1081.32", "281.37", "967.66", "7.27", "-433.25", "117.09"], ["2", "99.03", "491.69", "1071.18", "279.76", "980.87", "7.26", "-232.70", "118.63"], ["3", "101.54", "488.17", "1049.81", "277.83", "1038.13", "7.28", "369.41", "125.12"], ["4", "104.84", "481.43", "1012.77", "272.63", "1093.17", "7.23", "1162.32", "134.35"], ["5", "109.78", "474.10", "971.54", "268.34", "1203.61", "7.23", "2347.78", "148.15"], ["6", "116.56", "468.03", "921.71", "263.03", "1361.33", "7.33", "3973.52", "160.79"]];
 $('baseline').innerHTML=table(['設定','機械割%','ボーナス','AT','CZ','AT平均枚','平均連','平均差枚 ± 半幅'],baseline.map(([n,a,b,c,d,e,f,g,h])=>[n,a,b,c,d,e,f,g+' ± '+h]));
 initArt();sources();edit(cfg,'');reset();
 
