@@ -4354,6 +4354,15 @@ class MusicTrack{
     }
     return this.pending;
   }
+  // Start the return on the audio clock while the outgoing recording is
+  // fading. The gate still belongs to the film until its source has ended.
+  crossfade(end,seconds){
+    if(this.mode!=='play'||!this.source||this.factor!==0||end<=audio.currentTime)return;
+    const g=this.mixNode.gain;
+    const t=Math.max(audio.currentTime,end-seconds);
+    g.setValueAtTime(0,t);
+    g.linearRampToValueAtTime(1,end);
+  }
   gate(factor,release=.115){
     if(this.factor===factor)return;
     this.factor=factor;
@@ -8247,6 +8256,33 @@ const Promote=(()=>{
   // Keep the next lever marker outside the machine. A reset replaces the
   // machine, a batch or a skipped game changes g, both invalidate the marker.
   const second=new WeakMap(),battle=new WeakMap();
+  // Measured stereo programme levels vary sharply across the original take.
+  // dB trims follow source time, so a manual cut and the continuous demo
+  // use the very same mix, including when a missed payout skips a section.
+  const mix=[
+    [0,-8.2],[4700,-8.2],                  // white burst and three V lights
+    [5040,-9],[5450,-9],[5920,-6.3],      // red seven, then the stops
+    [7210,-6.3],[8020,-5.6],[8900,-6.1],  // retreat and second impact
+    [9760,-5.8],[10120,-7.6],[10540,-9.6],
+    [12870,-9.6],[13600,-10],[14700,-10.8],
+    [15200,-10.8],[15740,-11],[16280,-7.6],[audioEnd,-7.6]
+  ];
+  const amplitude=db=>10**(db/20);
+  function balance(param,from,start,duration){
+    let previous=mix[0];
+    for(const point of mix){
+      const [at,db]=point;
+      if(at<=from){previous=point;continue}
+      if(previous[0]<=from){
+        const k=(from-previous[0])/(at-previous[0]);
+        param.setValueAtTime(amplitude(previous[1])*(1-k)+amplitude(db)*k,start);
+      }
+      // The source is played at native pitch even for short fast-forward cuts.
+      param.linearRampToValueAtTime(amplitude(db),start+(at-from)/1000);
+      if(at>=from+duration*1000)break;
+      previous=point;
+    }
+  }
   let buffer,loading,node,gain,start,whole=false;
   const audible=()=>audio&&!muted&&+$('volume').value&&$('rushEffects').checked&&
     !document.hidden&&!$('play').hidden&&!$('soundDesk').open&&rate();
@@ -8278,16 +8314,23 @@ const Promote=(()=>{
     const src=audio.createBufferSource(),level=audio.createGain();
     node=src;src.buffer=buffer;gain=level.gain;start=audio.currentTime;
     const seconds=(to-from)/1000/rate(),end=start+seconds;
-    // Retain the uploaded dynamics through the shared cabinet bus.
+    const mixGain=audio.createGain();
+    balance(mixGain.gain,from,start,seconds);
+    const fade=Math.min(seconds*.35,to>=returnEnd?.30:.014);
     const volume=.58/Math.sqrt(rate());
     gain.setValueAtTime(0,start);
     gain.linearRampToValueAtTime(volume,start+.006);
-    gain.setValueAtTime(volume,end-Math.min(seconds*.35,to>=returnEnd?.135:.014));
+    gain.setValueAtTime(volume,end-fade);
     gain.linearRampToValueAtTime(0,end);
-    src.connect(level).connect(CabinetSound.bus());
+    src.connect(level).connect(mixGain).connect(CabinetSound.bus());
     RushMusic.gate(0);
+    if(to>=returnEnd){
+      // A demo can start before the looping track has decoded.
+      const handoff=()=>{if(node===src)RushMusic.crossfade(end,fade)};
+      queueMicrotask(()=>Promise.resolve(RushMusic.pending).then(handoff,()=>{}));
+    }
     src.onended=()=>{
-      src.disconnect();level.disconnect();
+      src.disconnect();level.disconnect();mixGain.disconnect();
       if(node===src)restore();
     };
     src.start(start,from/1000,seconds);
