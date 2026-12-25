@@ -1148,6 +1148,69 @@ canvas#dcCurve{height:150px;margin-top:3px}
  .resultTotal span{font-size:3.1cqw}
  .resultTotal em{font-size:4.1cqw}
 }
+
+#jumpBar{display:flex;align-items:center;gap:12px;min-height:46px;color:#c6bfd9;background:linear-gradient(104deg,#201b32,#131622);border:1px solid #3e3654;border-radius:11px;padding:4px 12px 4px 5px;margin-bottom:-6px}
+#jumpBar button,#jumpTools,#jumpResume{font-size:13px;min-height:38px;padding:0 12px;gap:5px}
+#jumpOpen,#jumpTools{background:linear-gradient(130deg,#493265,#2e2447);border-color:#7c5d9b;color:#f3e8ff}
+#jumpTools{width:100%;margin-top:10px}
+#jumpOpen svg,#jumpTools svg{width:16px;color:#cea7ff}
+#jumpStatus{font-size:12px}
+#jumpBar.testing{border-color:#977146;padding-right:5px;background:linear-gradient(105deg,#271d32,#261e16)}
+.testing #jumpStatus,#jumpNotice{color:#ffdb93;font-weight:700}
+#jumpBack,#jumpResume{margin-left:auto;background:#402f21;color:#ffe4ad;border-color:#a5804a}
+#jumpMenu{width:min(95%,586px);max-height:94vh;max-height:96dvh;overscroll-behavior:contain;border-color:#524861;background:radial-gradient(ellipse at 0 0,#41244380,transparent 55%),#11121c;padding:16px 21px}
+#jumpMenu .close{font:24px/1 Arial;width:40px;min-height:40px;padding:0;border-radius:50%;background:#292a39}
+#jumpMenu h2{font-size:18px}
+#jumpMenu h2 svg{color:#d5a2ff}
+#jumpMenu p,#jumpFooter{color:#c4c5d7;font-size:13px;margin:5px 0 0}
+#jumpGrid{--edge:#fb6584}
+#jumpGrid section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#jumpGrid section:nth-child(2){--edge:#50dfd3}
+#jumpGrid section:nth-child(3){--edge:#ffd167}
+#jumpGrid h3{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;color:var(--edge);margin:14px 0 0;grid-column:1/-1}
+#jumpGrid h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--edge),transparent);opacity:.47}
+#jumpGrid button{position:relative;isolation:isolate;overflow:hidden;border:1px solid #414357;border-left:3px solid var(--edge);border-radius:7px;background:linear-gradient(103deg,#252535,#171d2e);min-height:65px;gap:3px;padding:8px 4px 8px 12px;flex-direction:column;align-items:start;font-size:15px;text-shadow:0 1px 4px #000,0 0 10px #000}
+#jumpGrid button[aria-current=true],#jumpGrid button:hover{border-color:var(--edge)}
+#jumpGrid button[aria-current=true]{box-shadow:inset 0 0 0 1px var(--edge)}
+#jumpGrid button small{color:var(--edge);font-size:12px;line-height:1.25}
+#jumpGrid button img{position:absolute;inset:0 0 0 auto;height:100%;width:53%;object-fit:cover;object-position:50% 36%;opacity:.8;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000);-webkit-mask-image:linear-gradient(90deg,transparent,#000)}
+#jumpFooter{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12px}
+@media(max-width:550px){
+ #jumpBar{gap:7px;padding-right:3px}
+ #jumpBar button,#jumpResume{font-size:12px;min-height:40px;padding:0 8px}
+ #jumpBar.testing{flex-wrap:wrap}
+ .testing #jumpStatus{width:100%;order:-1;text-align:center;margin-top:1px}
+ #jumpStatus{font-size:11px}
+ #jumpMenu{padding:12px}
+ #jumpGrid button{padding-left:8px;font-size:clamp(11px,3.55vw,15px);min-height:60px}
+ #jumpGrid button small{font-size:11px}
+ #jumpGrid section{gap:6px}
+ #jumpGrid h3{margin-top:12px;font-size:11px}
+ #jumpMenu p,#jumpFooter{font-size:clamp(11px,3.1vw,13px)}
+}
+@media(max-width:374px){
+ #jumpBar button{font-size:11px}
+ #jumpBar:not(.testing) #jumpStatus{font-size:10px;letter-spacing:-.05em}
+ #jumpGrid button{padding-left:5px}
+ #jumpFooter{flex-wrap:wrap;gap:4px}
+}
+@media(max-height:680px){
+ #jumpMenu{padding-block:8px}
+ #jumpGrid button{min-height:48px;padding-block:5px;gap:0}
+ #jumpGrid h3{margin-top:6px}
+ #jumpFooter{margin-top:8px}
+}
+
+#jumpSeedRow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:#e1daef}
+#jumpSeedRow input{flex:1;min-width:0;width:0;font:16px var(--digit);padding:0 8px;min-height:36px}
+#jumpShuffle{min-height:36px;padding:0 12px}
+@media(max-height:680px){
+ #jumpSeedRow{margin-top:5px}
+ #jumpMenu p{line-height:1.4}
+ #jumpGrid section{gap:4px}
+ #jumpGrid button{min-height:45px;padding-block:3px}
+ #jumpMenu .heading{height:36px}
+}
 </style>
 <header>
  <div class="top wrap">
@@ -1159,6 +1222,11 @@ canvas#dcCurve{height:150px;margin-top:3px}
 <main class="wrap">
 <section id="play">
  <div class="column">
+   <div id="jumpBar">
+    <button id="jumpOpen" aria-haspopup="dialog" aria-controls="jumpMenu" data-i="fast">デバッグメニュー</button>
+    <span id="jumpStatus" role="status">ボーナス・RUSHなどに移動</span>
+    <button id="jumpBack" hidden>元の遊技に戻る</button>
+   </div>
    <div id="demoBar" hidden>
     <select id="scenePick" aria-label="デモ演出を選択"></select>
     <select id="demoStrike" hidden aria-label="デモの暗転位置"></select>
@@ -1337,6 +1405,7 @@ canvas#dcCurve{height:150px;margin-top:3px}
     <div class="session"><div>残高<b id="credit"></b></div><div>BET<b id="stake"></b></div><div>払出<b id="prize"></b></div><div>差枚<b id="balance"></b></div></div>
     <div class="foot"><label><input type="checkbox" id="stillReels"> 回転アニメなし</label><label><input type="checkbox" id="debug"> デバッグ表示</label><button id="reset" data-i="reset">リセット</button></div>
     <section id="tools" hidden>
+    <button id="jumpTools" aria-haspopup="dialog" aria-controls="jumpMenu" data-i="fast">デバッグメニュー</button>
     <pre id="trace" hidden></pre>
     <fieldset id="inject"><legend>次の通常Gに適用 ・ 複数選択可</legend>
     <div id="forceButtons"></div>
@@ -1355,7 +1424,7 @@ canvas#dcCurve{height:150px;margin-top:3px}
     </fieldset>
     <p id="reservations"></p><details><summary>乱数と抽選結果</summary><pre id="dice"></pre></details>
     <details><summary>内部モードと各ゾーンの抽選表</summary><div id="zoneTable"></div></details>
-    <p>強制操作は統計に含まれます。通常の試行に戻すときはリセットしてください。</p>
+    <p>ここでの指定は現在の遊技の統計に含まれます。元の遊技と分けて試すには、筐体上のデバッグメニューを使ってください。</p>
     </section>
   </div>
  </div>
@@ -1438,11 +1507,29 @@ canvas#dcCurve{height:150px;margin-top:3px}
  </details>
  <details><summary>パラメータの説明と配列順</summary><div id="guide"></div></details>
  <textarea id="editor" spellcheck="false" aria-label="抽選確率JSON"></textarea>
+ <p id="jumpNotice" hidden>デバッグ中です。確率設定の適用は、手動遊技で「元の遊技に戻る」を押してから行えます。</p>
  <div class="actions"><button id="apply" class="red">適用してリセット</button><button id="undo">編集を取り消す</button><output id="message"></output></div>
  </div>
 </section>
 <footer>AXIOM &nbsp; / &nbsp; 独自の確率モデル &nbsp; · &nbsp; <button id="info">初代（2022年）の参考値・出典と相違点</button></footer>
 </main>
+<dialog id="jumpMenu" aria-labelledby="jumpTitle" aria-describedby="jumpHelp">
+ <div class="heading">
+  <h2 id="jumpTitle" data-i="fast">デバッグメニュー</h2>
+  <button class="close" aria-label="閉じる" autofocus>×</button>
+ </div>
+ <p id="jumpHelp">移動先を選ぶと、今の設定で0Gから試せます。<br>元の遊技の抽選・履歴・差枚はそのまま残ります。</p>
+ <div id="jumpSeedRow">
+  <label for="jumpSeed">テスト用シード</label>
+  <input id="jumpSeed" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">
+  <button id="jumpShuffle" type="button" title="新しいシードを作る">変更</button>
+ </div>
+ <div id="jumpGrid"></div>
+ <div id="jumpFooter">
+  <span id="jumpInfo"></span>
+  <button id="jumpResume" hidden>元の遊技に戻る</button>
+ </div>
+</dialog>
 <dialog id="counterDetail" aria-labelledby="dcTitle">
  <div class="dcHeader"><h2 id="dcTitle">データカウンター</h2><button class="close" aria-label="データカウンターを閉じる">×</button></div>
  <div id="dcSummary"></div>
@@ -2915,7 +3002,9 @@ function Axiom(){
       this.state=CZ;this.event='GATE / '+['α','β','γ'][this.kind];
     }
     bonus(core=false){
-      const big=core||this.streak>=this.p.smallLimit||this.rand()<this.l.core;
+      this.beginBonus(core||this.streak>=this.p.smallLimit||this.rand()<this.l.core);
+    }
+    beginBonus(big){
       this.state=big?B:P;this.s.bonus++;this.s[big?'core':'pulse']++;
       this.streak=big?0:this.streak+1;this.misses=0;
       bin(this.h.gap,this.gap,100);
@@ -2945,7 +3034,9 @@ function Axiom(){
     // with a branch. The hidden side never enters the displayed order.
     branchGame(interactive){
       const rate=driveRates(this.p,this.l,this.set+1>=this.p.upperSet).branch;
-      if(!rate||DebugManager.record(this,'革命分岐',this.forkRand())>=rate)return false;
+      // The jump menu can force the encounter once, never the hidden side.
+      if(this.forced?.branch)this.forced=null;
+      else if(!rate||DebugManager.record(this,'革命分岐',this.forkRand())>=rate)return false;
       this.blackout=null;
       this.choice={side:DebugManager.record(this,'分岐の正解側',this.sideRand())<.5?0:2,win:null};
       this.guide=new PressOrder(blindOrder);
@@ -3556,6 +3647,7 @@ function display(deferCounter=false){
   }
   all('[data-go],#auto').forEach(b=>b.disabled=!!task||phase!=='idle');
   $('pause').disabled=!task;
+  DebugJump.sync();
   DeveloperPanel.draw(pending||m);
   if(!$('play').hidden)lineChart('live',manualCurve());
 }
@@ -3577,11 +3669,17 @@ function pause(){
   if(phase==='auto')commitSpin();
   display();
 }
-function reset(){
+function clearPlay(){
   if(demo.active)exitDemo();
   clearTimeout(pullTimer);$('lever').classList.remove('pulled');
   clearTimeout(timer);task=null;pending=null;phase='idle';spacing=1;manualDD=peak=0;points=[[0,0]];
   SessionResults.reset();Journal.reset();clearScene();DataCounter.reset();stopVoices();SoundManager.stop();NormalScreen.mash=0;before=null;
+  RushStage.hide();
+  for(const music of [RushMusic,ChallengeMusic])music.sync(null,false,.025);
+}
+function reset(){
+  DebugJump.end();
+  clearPlay();
   machine=new api.Machine(cfg,opt.level,opt.seed,opt.change);
   machine.watch=true;
   $('change').innerHTML=icon('gear')+'設定 '+opt.level;
@@ -3594,7 +3692,8 @@ $('change').onclick=()=>{
 };
 $('manualForm').onsubmit=e=>{e.preventDefault();opt=read('manualForm');$('options').close();reset()};
 all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('reset').onclick=reset;$('debug').onchange=()=>{if(!$('debug').checked)machine.forced=null;if(demo.active)exitDemo();display()};
+$('reset').onclick=()=>DebugJump.active?DebugJump.again():reset();
+$('debug').onchange=()=>{if(!$('debug').checked)machine.forced=null;if(demo.active)exitDemo();display()};
 $('bet').onclick=()=>{
   const revive=NormalScreen.rebirth;
   const early=cinema.shot?.battle&&cinema.shot.k==='entry'&&!cinema.shot.grantOnly&&cinema.time<RushStage.grantMS;
@@ -7919,12 +8018,205 @@ const SessionResults=(()=>{
     promptLine();
     if(r.success&&speedFactor())timer=setTimeout(()=>{hide();promptLine()},2010/speedFactor());
   }
-  return {observe,present,reset,refresh,hide,get visible(){return !lcd.hidden}};
+  // Suspend the ledger along with the machine, including unfinished bonuses.
+  function capture(){
+    return {list:list.slice(),bonus,at,latest,visible:!lcd.hidden};
+  }
+  function restore(saved){
+    list.splice(0,list.length,...saved.list);
+    ({bonus,at,latest}=saved);
+    dirty=true;
+  }
+  return {observe,present,reset,refresh,hide,capture,restore,get visible(){return !lcd.hidden}};
+})();
+
+// Playable entry points. The suspended Machine owns the original random streams.
+// Never use Machine.snapshot() for this: pending spins intentionally share RNGs.
+const DebugJump=(()=>{
+  const menu=$('jumpMenu'),bar=$('jumpBar'),openButton=$('jumpOpen');
+  let saved=null,key='';
+  const groups=[
+    ['CZ・ボーナス',[
+      ['cz','ゲート CZ','ゲート開放','falcon'],
+      ['bb','革命ボーナス','払出 0 枚から','pilot'],
+      ['rb','決戦ボーナス','ベル獲得前から','dragon'],
+      ['battle','ドルシア攻防戦','第1戦・敵ライフ 4','strike']
+    ]],
+    ['RUSH・継続判定',[
+      ['rush','革命RUSH','突入演出から','falcon'],
+      ['upper','超革命RUSH','上位セットから','strike'],
+      ['standby','スタンバイ',api.standbyGames+'G消化で挑戦','pilot'],
+      ['challenge','ハラキリチャレンジ','待機をスキップ','dragon']
+    ]],
+    ['分岐・DRIVE　／　停止操作から',[
+      ['branch','革命分岐','中 → 左右の2択','pilot'],
+      ['drive','ハラキリDRIVE','', 'falcon'],
+      ['long','ハラキリDRIVE','', 'strike'],
+      ['chase','追撃ドライブ','＋100Gの追撃','dragon']
+    ]]
+  ];
+  const entries=new Map();
+  for(const [group,items] of groups){
+    const section=document.createElement('section'),heading=document.createElement('h3');
+    heading.textContent=group;
+    section.append(heading);
+    for(const [id,title,hint,art] of items){
+      const button=document.createElement('button'),img=new Image(),text=document.createElement('span');
+      img.alt='';img.src=document.querySelector('#space .scene.'+art).src;
+      text.textContent=title;
+      const small=document.createElement('small');
+      small.textContent=hint;
+      button.append(img,text,small);
+      button.dataset.jump=id;
+      button.onclick=()=>jump(id,$('jumpSeed').value||opt.seed);
+      entries.set(id,{button,title,small});
+      section.append(button);
+    }
+    $('jumpGrid').append(section);
+  }
+  const drive=id=>id==='drive'||id==='long';
+  const amount=id=>cfg.driveG[+(id==='long')];
+  const name=id=>entries.get(id).title+(drive(id)?' '+amount(id)+'G':'');
+  function open(){
+    if(menu.open||(!saved&&phase==='spin'))return;
+    if(demo.active)exitDemo();
+    if(task)pause();
+    for(const [id,entry] of entries){
+      if(drive(id))entry.small.textContent='＋'+amount(id)+'G';
+      entry.button.setAttribute('aria-current',String(key===id));
+    }
+    show('jumpInfo','設定 '+opt.level+'　｜　'+(saved?'元の遊技 '+fmt(saved.machine.s.g)+'G':'移動後は別集計'));
+    $('jumpSeed').value=opt.seed;
+    menu.showModal();
+    menu.scrollTop=0;
+  }
+  function prepare(id){
+    const m=new api.Machine(cfg,opt.level,opt.seed,opt.change);
+    m.watch=true;
+    m.first=false;
+    if(id==='cz')m.enterCZ();
+    else if(['rb','bb','battle'].includes(id)){
+      m.beginBonus(id==='bb');
+      if(id==='battle'){
+        m.left=0;
+        api.RB.deal(m);
+      }
+    }else{
+      m.rush(true);
+      if(id==='upper'||id==='chase'||drive(id)){
+        m.set=drive(id)?2:cfg.upperSet;
+        m.s.upper=+(m.set>=cfg.upperSet);
+        m.state=m.s.upper?6:5;
+      }
+      if(id==='standby'){
+        m.state=api.WAIT;m.left=api.standbyGames;
+      }else if(id==='challenge'||id==='branch'){
+        m.state=7;m.left=cfg.judgeG;
+        if(id==='branch'){
+          // Make the next live lever a branch, even when its configured rate is zero.
+          m.blackout=1;m.forced={branch:true};
+        }
+      }else if(drive(id)){
+        m.opening=true;m.left=amount(id);
+        m.grant={games:m.left,viaV:false};
+      }else if(id==='chase'){
+        const rules=cfg.driveRules,high=m.chainDraw('追撃モード')<rules.highLoop[0];
+        m.left=cfg.driveG[1]-1;
+        m.chain={rate:rules.loop[+high],viaV:false,total:cfg.driveG[1]};
+        m.s.pursuits=1;
+      }
+      m.event=api.names[m.state];
+    }
+    return m;
+  }
+  function capture(){
+    return {opt,machine,phase,before,points,spacing,manualDD,peak,ledger:SessionResults.capture(),
+      reels:reels.map(r=>+r.dataset.stop),mash:NormalScreen.mash,rebirth:NormalScreen.rebirth,
+      events:Journal.events,last:Journal.last,speed:$('speed').value,debug:$('debug').checked,
+      music:[RushMusic,ChallengeMusic].map(t=>({session:t.session,position:t.offset()}))};
+  }
+  function controls(){
+    const active=!!saved;
+    bar.classList.toggle('testing',active);
+    $('jumpBack').hidden=$('jumpResume').hidden=$('jumpNotice').hidden=!active;
+    $('change').disabled=$('apply').disabled=$('cases').hidden=active;
+    $('change').title=active?'元の遊技に戻ると設定を変更できます':'遊技条件を変更';
+    show('jumpStatus',active?'デバッグ中　'+name(key)+'から':'ボーナス・RUSHなどに移動');
+    $('reset').innerHTML=icon('reset')+(active?'やり直す':'リセット');
+    $('source').options[0].textContent=active?'デバッグ遊技':'手動遊技';
+  }
+  function jump(id,seed=opt.seed){
+    if(!entries.has(id)||(!saved&&phase==='spin'))return;
+    if(menu.open)menu.close();
+    if(demo.active)exitDemo();
+    if(!saved)saved=capture();
+    clearPlay();
+    key=id;
+    opt={...saved.opt,seed};
+    machine=prepare(key);
+    // Start with visible effects even when the suspended session skips them.
+    if(!speedFactor()){$('speed').value='1';$('speed').onchange()}
+    controls();
+    reels.forEach((_,i)=>drawReel(i));display();
+    if(key==='branch'||drive(key)||key==='chase')beginSpin(false);
+    else if(key==='rush')RushStage.intro(machine);
+    else if(key==='challenge')release(Harakiri.titleShot(machine.left));
+    focusCabinet();
+  }
+  function end(){
+    if(!saved)return;
+    $('speed').value=saved.speed;$('speed').onchange();
+    $('debug').checked=saved.debug;
+    saved=null;key='';controls();
+  }
+  function resume(){
+    if(!saved)return;
+    if(menu.open)menu.close();
+    clearPlay();
+    const s=saved;
+    end();
+    ({opt,machine,phase,before,points,spacing,manualDD,peak}=s);
+    Journal.events=s.events;Journal.last=s.last;
+    NormalScreen.mash=s.mash;NormalScreen.rebirth=s.rebirth;
+    SessionResults.restore(s.ledger);
+    [RushMusic,ChallengeMusic].forEach((track,i)=>Object.assign(track,s.music[i]));
+    s.reels.forEach((v,i)=>land(i,v));
+    display();
+    if(s.ledger.visible)SessionResults.present();
+    else if(machine.state===7)leverCall(machine.left);
+    focusCabinet();
+  }
+  function focusCabinet(){
+    // Keep the menu and all stops visible together when the screen is tall enough.
+    const y=bar.getBoundingClientRect().top-6;
+    const bottom=$('prompt').getBoundingClientRect().bottom+5;
+    window.scrollBy(0,Math.max(y,Math.min($('space').getBoundingClientRect().top,bottom-innerHeight)));
+  }
+  function sync(){
+    const locked=!saved&&phase==='spin';
+    openButton.disabled=$('jumpTools').disabled=locked;
+    if(!saved&&bar.classList.contains('locked')!==locked){
+      bar.classList.toggle('locked',locked);
+      show('jumpStatus',locked?'リールをすべて停止してください':'ボーナス・RUSHなどに移動');
+    }
+  }
+  function fromURL(){
+    const q=new URLSearchParams(location.search);
+    if(q.get('debug')==='1'&&!q.has('demo')&&location.hash!=='#reels')open();
+  }
+  $('jumpShuffle').onclick=()=>{
+    // Separate from the play RNG. Only selecting an entry applies the new value.
+    $('jumpSeed').value='TEST-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase();
+  };
+  openButton.onclick=$('jumpTools').onclick=open;
+  $('jumpBack').onclick=$('jumpResume').onclick=resume;
+  return {sync,fromURL,end,again:()=>jump(key),get active(){return !!saved},
+    get label(){return saved?'デバッグ遊技　'+name(key)+'から':'手動遊技'}};
 })();
 
 const reference=[[97.3,519,277],[98.3,516,275],[100.8,514,274],[103.2,507,269],[107.9,499,264],[114.9,490,258]];
 function sources(value='manual'){
-  $('source').innerHTML='<option value="manual">手動遊技</option>'+Object.keys(results).map(n=>'<option value="'+n+'">高速試行　設定 '+n+'</option>').join('');
+  $('source').innerHTML='<option value="manual">'+DebugJump.label+'</option>'+Object.keys(results).map(n=>'<option value="'+n+'">高速試行　設定 '+n+'</option>').join('');
   $('source').value=value;
 }
 function current(){
@@ -8023,7 +8315,7 @@ function compare(){
 const namesHistory={bonus:['日','累積G','間隔G','ボーナス'],at:['完了日','開始G','終了G','連数','純枚']};
 function analyze(){
   const r=current(),{s,h,opt:o}=r,isBatch=!!o.days;
-  show('condition','設定 '+o.level+'　'+(isBatch?fmt(o.games)+'G × '+fmt(o.days)+'日':'手動遊技')+'　'+(o.change?'設定変更':'据え置き')+'　初期 '+fmt(o.credit)+'枚　シード '+o.seed+'　'+(o.extend?'AT終了まで':'即終了')+'　'+(json(r.p)===json(defaults)?'初期確率':'カスタム確率'));
+  show('condition','設定 '+o.level+'　'+(isBatch?fmt(o.games)+'G × '+fmt(o.days)+'日':DebugJump.label)+'　'+(o.change?'設定変更':'据え置き')+'　初期 '+fmt(o.credit)+'枚　シード '+o.seed+'　'+(o.extend?'AT終了まで':'即終了')+'　'+(json(r.p)===json(defaults)?'初期確率':'カスタム確率'));
   $('overview').innerHTML=[['総回転数',fmt(s.g)],['機械割',pct(s.out,s.bet)],['CZ成功率',pct(s.wins,s.wins+s.loss)]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
   show('curveTitle',isBatch?'最終日の差枚グラフ':'差枚グラフ');
   lineChart('curve',r.curve);
@@ -8048,6 +8340,7 @@ function analyze(){
 }
 $('source').onchange=analyze;
 function csv(name,rows){
+  if(DebugJump.active&&$('source').value==='manual')name+='-debug';
   download(name+'.csv','\uFEFF'+rows.map(r=>r.join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
 $('csv').onclick=()=>{
@@ -8103,6 +8396,7 @@ $('baseline').innerHTML=table(['設定','機械割%','ボーナス','AT','CZ','A
 initArt();sources();edit(cfg,'');reset();
 
 startRoute();
+DebugJump.fromURL();
 if(location.hash==='#reels'&&!demo.active)openReelGuide();
 </script>
 </html>
