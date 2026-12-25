@@ -1345,7 +1345,7 @@ canvas#dcCurve{height:150px;margin-top:3px}
  </div>
  <div class="panel spacious">
    <h2>設定別比較</h2><p class="note">各設定の直近の高速試行と2022年初代の解析掲載値（B）。確率は1/nの分母を表示します。未確認の公表値は「—」です。</p>
-   <div id="compare"></div><details><summary>初期確率の検証結果を見る（各設定4,000万G）</summary><p class="note">保存済みの独立検証です。シード HOLDOUT-2022、設定変更あり、8,000G×5,000日、即終了。± は平均差枚の95%信頼区間の半幅。ボーナス等は通常＋CZ基準の1/nの分母です。</p><div id="baseline"></div><p class="note">公開値との機械割の差は ＋0.16〜＋1.30 ポイントです。区間抽選の省略、セット長の仮定、試行終了時の打ち切りなどが影響し得ます。</p></details><div class="grid" id="comparisons"></div>
+   <div id="compare"></div><details><summary>初期確率の検証結果を見る（各設定4,000万G）</summary><p class="note">保存済みの独立検証です。シード HOLDOUT-2022、設定変更あり、8,000G×5,000日、即終了。± は平均差枚の95%信頼区間の半幅。ボーナス等は通常＋CZ基準の1/nの分母です。</p><div id="baseline"></div><p class="note">公開値との機械割の差は −0.43〜＋1.09 ポイントです。区間抽選の省略、セット長の仮定、試行終了時の打ち切りなどが影響し得ます。</p></details><div class="grid" id="comparisons"></div>
  </div>
  <div class="grid" id="histograms"></div>
  <div class="grid" id="tables"></div>
@@ -1355,8 +1355,13 @@ canvas#dcCurve{height:150px;margin-top:3px}
  <div class="heading"><h1 data-i="gear">確率設定</h1><span class="en" id="configStatus">DEFAULT</span></div>
  <p>確率は0〜1で指定します。排他分布の合計は1です。適用すると手動遊技を初期化します。過去の高速試行はそのまま残ります。</p>
  <div class="actions"><button id="importBtn">JSON読込</button><input type="file" id="file" accept=".json,application/json" hidden><button id="save" data-i="save">JSON保存</button><button id="default">初期設定に戻す</button></div>
+ <details id="driveSettings"><summary>革命分岐・ハラキリDRIVEの確率</summary>
+  <p>以下は編集中のJSONから求めた仮定値です。分岐はチャレンジでの継続決定時、DRIVEは継続セットの初期G数が50G以上になる比率です。初回は除きます。</p>
+  <div id="driveRates"></div>
+  <p class="note">基本は革命RUSH、上位は超革命RUSHです。中を最初に止め、左右を同じ条件で選ぶ想定です。オートは中→左→右に固定し、正解側を参照しません。確率の変更は下のJSONの levels、driveMix、driveRules で行えます。</p>
+ </details>
  <details id="darkSettings"><summary>ハラキリチャレンジ　プチュンの位置</summary>
-  <p>継続したときの暗転位置を設定ごとに選べます。押し順は自由です。標準は当選ゲーム内の第1〜第3停止が各1/3です。振り分けは仮定値です。位置を固定しても継続率は変わりません。</p>
+  <p>継続したときの暗転位置を設定ごとに選べます。押し順は自由です。革命分岐では暗転に代わって同じゲームのレバーで2択が発生します。標準は当選ゲーム内の第1〜第3停止が各1/3です。振り分けは仮定値です。位置を固定しても継続率は変わりません。</p>
   <div id="darkRows"></div>
   <p class="note">任意の比率は下の JSON の blackoutMix で指定できます。変更後は「適用してリセット」で確定します。</p>
  </details>
@@ -1571,8 +1576,8 @@ const defaults={
     20
   ],
   "longRate": [
-    0.51,
-    0.78
+    0.30,
+    0.40
   ],
   "driveG": [
     50,
@@ -1582,6 +1587,14 @@ const defaults={
     0.8,
     0.2
   ],
+  "driveRules": {
+    "basicFactor": 0.5,
+    "branchShare": 0.5,
+    "lateLong": 0.60,
+    "pursuit": [0.18, 0.25],
+    "highLoop": [0.72, 0.76],
+    "loop": [0.31, 0.77]
+  },
   "upperSet": 4,
   "judgeG": 3,
   "blackoutMix": [null, null, null, null, null, null],
@@ -2329,6 +2342,7 @@ function Axiom(){
     }
     // A saved v1 table without revealRate keeps its original per-game return draws.
     const schema={...base};
+    if(p&&base.driveRules&&!Object.hasOwn(p,'driveRules'))p={...p,driveRules:structuredClone(base.driveRules)};
     if(p&&typeof p==='object'&&!Object.hasOwn(p,'revealRate'))delete schema.revealRate;
     if(p&&!p.normal&&p.checkpoints&&p.weights){
       // Legacy timing/shortening keys have no equivalent in the independent model.
@@ -2351,6 +2365,9 @@ function Axiom(){
       if(!Array.isArray(row)||row.length!==p.judgeG*3)throw Error(name+' は'+(p.judgeG*3)+'停止分必要です');
       check(row,row.map(()=>0),'blackoutMix',name);
     });
+    if(p.driveRules.loop.some(v=>v>=1))throw Error('追撃の継続率は1未満にしてください');
+    if(p.driveG[0]<50||p.driveG[1]<100||p.driveG[0]>=100)throw Error('DRIVEの振分は50〜99Gと100G以上です');
+    if(p.rounds[0]>=50||p.rounds[1]<20||p.rounds[1]>=50)throw Error('通常セットは50G未満、初回は20G以上です');
     if(p.navMissPay>14)throw Error('ナビ不正解時の払出は0〜14枚です');
     if(p.normal.promoteMix.some((row,i)=>row.some((v,j)=>j<i&&v)))throw Error('昇格時に降格は指定できません');
     if(p.changeShortMax>100)throw Error('初期短縮は100G以内です');
@@ -2371,7 +2388,7 @@ function Axiom(){
       return (v>>>0)/4294967296;
     };
   }
-  const blank=()=>({g:0,base:0,normal:0,bet:0,out:0,net:0,cz:0,wins:0,loss:0,pulse:0,core:0,bonus:0,at:0,upper:0,drive:0,done:0,gain:0,sets:0,peakAT:0,maxGap:0,intervals:0,replays:0});
+  const blank=()=>({g:0,base:0,normal:0,bet:0,out:0,net:0,cz:0,wins:0,loss:0,pulse:0,core:0,bonus:0,at:0,upper:0,drive:0,branches:0,branchHits:0,opportunities:0,drive100:0,pursuits:0,chases:0,done:0,gain:0,sets:0,peakAT:0,maxGap:0,intervals:0,replays:0});
   const hist=()=>({bonus:[],at:[],gap:{},gain:{},sets:{},daily:{}});
   function bin(h,x,width){let k=Math.floor(x/width)*width;h[k]=(h[k]||0)+1}
   function log(list,row){if(list.length>=100)list.shift();list.push(row)}
@@ -2702,6 +2719,19 @@ function Axiom(){
     const part=turn?(scaled+Math.expm1(fall))/(per*Math.exp(fall)):scaled/per;
     return turn*3+1+Math.max(0,Math.min(2,Math.floor(3*part)));
   }
+  // The 50G+ and 100G weights are marginal estimates. Split off part of
+  // the 100G mass as a fair two-choice route, never as a second independent win.
+  // Each potential V needs room for an equally likely ordinary continuation.
+  function driveRates(p,level,upper,canBranch=true){
+    const rules=p.driveRules;
+    const rate=level.drive*(upper?1:rules.basicFactor);
+    const hundred=rate*p.driveMix[1];
+    const viaV=canBranch?Math.min(hundred*rules.branchShare,1-rate):0;
+    const branch=2*viaV,rest=1-branch;
+    return {branch,regular:rest?(rate-viaV)/rest:0,
+      hundred:rate>viaV?(hundred-viaV)/(rate-viaV):0};
+  }
+  const blindOrder=Object.freeze([1,0,2]);
   class Machine {
     rand(key='内部'){return DebugManager.record(this,key,this.raw())}
     fx(){return DebugManager.record(this,'演出',this.visual())}
@@ -2716,6 +2746,10 @@ function Axiom(){
     }
     constructor(p,level,seed,change=true,h=hist()){
       this.level=level;this.positionRand=random(seed+'|harakiri');this.blackout=null;
+      this.forkRand=random(seed+'|fork');
+      this.sideRand=random(seed+'|fork-side');
+      this.chainRand=random(seed+'|pursuit');
+      this.choice=null;this.opening=false;this.grant=null;this.chain=null;this.driveStep=null;
       this.p=p;this.l=p.levels[level-1];this.raw=random(String(seed));this.h=h;
       this.timing=random(seed+'|timing');this.visual=random(seed+'|view');this.presentation=random(seed+'|direction');
       this.payout=0;this.guide=null;this.unpaid=false;
@@ -2762,7 +2796,20 @@ function Axiom(){
       const position=win?blackoutPosition(this.p,this.level,upper,DebugManager.record(this,'暗転位置',this.positionRand())):0;
       this.blackout=position;
     }
-    rush(fresh){
+    // The lever of a winning challenge game can replace the blackout
+    // with a branch. The hidden side never enters the displayed order.
+    branchGame(interactive){
+      const rate=driveRates(this.p,this.l,this.set+1>=this.p.upperSet).branch;
+      if(!rate||DebugManager.record(this,'革命分岐',this.forkRand())>=rate)return false;
+      this.blackout=null;
+      this.choice={side:DebugManager.record(this,'分岐の正解側',this.sideRand())<.5?0:2,win:null};
+      this.guide=new PressOrder(blindOrder);
+      this.guide.branch=true;
+      this.event='革命分岐';this.unpaid=true;
+      if(!interactive)for(const i of blindOrder)this.press(i);
+      return true;
+    }
+    rush(fresh,route='normal'){
       const p=this.p;
       if(fresh){
         this.s.at++;this.earned=this.set=this.stock=this.atGap=this.since=this.streak=this.misses=0;
@@ -2771,10 +2818,53 @@ function Axiom(){
       this.set++;
       if(this.set===p.upperSet)this.s.upper++;
       const upper=this.set>=p.upperSet;this.state=upper?U:A;
-      if(!fresh&&this.rand()<this.l.drive){
-        this.left=p.driveG[this.pick(p.driveMix)];this.s.drive++;this.event='DRIVE +'+this.left+'G';
+      this.grant=this.chain=null;
+      this.opening=!fresh;
+      const rates=driveRates(p,this.l,upper,route!=='return');
+      // Draw the same pair irrespective of the chosen side.
+      const select=fresh?1:this.rand('セット振分'),size=this.rand('初期G数');
+      const viaV=route==='hit';
+      if(viaV||(!fresh&&route!=='miss'&&select<rates.regular)){
+        this.left=p.driveG[+(viaV||size>=1-rates.hundred)];
+        this.grant={games:this.left,viaV};
       }else{
-        this.left=p.rounds[+(this.rand()<p.longRate[+upper])];this.event=names[this.state]+' × '+this.set;
+        const long=this.set>=8?p.driveRules.lateLong:p.longRate[+upper];
+        this.left=p.rounds[+(fresh||size<long)];
+      }
+      this.event=names[this.state]+' × '+this.set;
+    }
+    chainDraw(label){return DebugManager.record(this,label,this.chainRand())}
+    driveTurn(){
+      const s=this.s,rules=this.p.driveRules;
+      if(this.opening){
+        this.opening=false;s.opportunities++;
+      }
+      if(this.grant){
+        const {games,viaV}=this.grant,index=+viaV;
+        this.grant=null;s.drive++;
+        this.driveStep={kind:'grant',games,viaV,total:games,bonus:0};
+        if(games>=100){
+          s.drive100++;
+          // Published rates include rare roles. Preserve them in aggregate
+          // while making the rare role on the display game sufficient.
+          const rare=this.p.rolesPower.slice(3).reduce((a,b)=>a+b,0);
+          const ordinary=rare>=1?0:Math.max(0,(rules.pursuit[index]-rare)/(1-rare));
+          if(this.role>=3||this.chainDraw('追撃突入')<ordinary){
+            const high=this.chainDraw('追撃モード')<rules.highLoop[index];
+            this.chain={rate:rules.loop[+high],viaV,total:games};
+            s.pursuits++;
+          }
+        }
+        this.event='ハラキリDRIVE '+games+'G';
+      }else if(this.chain){
+        // An awarded pursuit includes the first 100G. Resolve exactly
+        // one further block per spin; never reveal the final sum in advance.
+        const {rate,viaV,total}=this.chain;
+        const next=total+100;
+        s.chases++;this.left+=100;
+        this.chain=this.chainDraw('追撃継続')<rate?{rate,viaV,total:next}:null;
+        this.driveStep={kind:'chase',games:100,viaV,total:next,bonus:0};
+        this.event='追撃ドライブ +100G';
       }
     }
     finish(){
@@ -2805,6 +2895,18 @@ function Axiom(){
     }
     press(i){
       if(!this.unpaid)return;
+      if(this.guide.branch){
+        const order=this.guide.hits;
+        if(!blindOrder.includes(i)||order.includes(i))return;
+        order.push(i);
+        if(order.length!==3)return;
+        this.unpaid=false;
+        const win=order[0]===1&&order[1]===this.choice.side;
+        this.choice.win=win;this.s.branches++;this.s.branchHits+=+win;
+        this.rush(false,win?'hit':'miss');
+        this.event=win?'革命分岐 V揃い':'革命分岐 継続';
+        return;
+      }
       this.guide.press(i);
       if(this.guide.hits.length!==3)return;
       this.unpaid=false;
@@ -2830,6 +2932,7 @@ function Axiom(){
       // Standby and challenge are free-order. The pending draw becomes visible only after the third stop.
       if(q!==J)this.blackout=null;
       const guided=interactive&&bell&&q>=P&&q<=U;
+      this.choice=this.driveStep=null;
       this.guide=null;this.payout=0;
       const collect=guided&&(q===P&&this.left>0||q===B&&this.hold>0);
       const priorSet=this.set;
@@ -2864,21 +2967,28 @@ function Axiom(){
         }
         if(!guided)this.finishBonus();
       }else if(q===A||q===U){
+        if(this.opening||this.chain)this.driveTurn();
         if(this.rand()<p.extra[group]){
-          const v=p.extraG[this.pick(p.extraMix)];this.left+=v;this.event='+'+v+'G';
-        }else if(this.rand()<p.stock[group]){this.stock++;this.event='ストック +1'}
+          const v=p.extraG[this.pick(p.extraMix)];this.left+=v;
+          if(this.driveStep)this.driveStep.bonus=v;else this.event='+'+v+'G';
+        }else if(this.rand()<p.stock[group]){
+          this.stock++;
+          if(this.driveStep)this.driveStep.stock=true;else this.event='ストック +1';
+        }
         if(--this.left===0){this.state=WAIT;this.left=standbyGames}
       }else if(q===WAIT){
         if(--this.left===0){this.state=J;this.left=p.judgeG}
       }else if(q===J){
         if(this.blackout===null)this.decideChallenge();
         const through=(p.judgeG-this.left+1)*3;
-        if(this.blackout>0&&this.blackout<=through)this.rush(false);
+        if(this.blackout>0&&this.blackout<=through){
+          if(!this.branchGame(interactive))this.rush(false);
+        }
         else if(--this.left===0)this.recover(this.set>=p.upperSet?3:2);
       }else if(q===R){
         const reveal=p.revealRate===undefined?this.rand()<p.returnHit[this.recovery]:
           this.ready&&(this.left===1||this.rand()<p.revealRate);
-        if(reveal)this.rush(this.recovery<2);
+        if(reveal)this.rush(this.recovery<2,'return');
         else if(--this.left===0){if(this.set)this.finish();else this.state=N}
       }
       if(guided){
@@ -2888,12 +2998,14 @@ function Axiom(){
       }
     }
   }
-  return {WAIT,standbyGames,challengeOrder,blackoutPosition,judgeChance,Machine,PressOrder,GameEngine:Machine,RoleLottery,GameCounter,ModeManager,AccelerationManager,BoostChanceManager,PrecursorManager,StageManager,EffectManager,DebugManager,validate,blank,hist,bin,names,roles};
+  return {WAIT,standbyGames,challengeOrder,blindOrder,driveRates,blackoutPosition,judgeChance,Machine,PressOrder,GameEngine:Machine,RoleLottery,GameCounter,ModeManager,AccelerationManager,BoostChanceManager,PrecursorManager,StageManager,EffectManager,DebugManager,validate,blank,hist,bin,names,roles};
 }
 if(typeof module!=='undefined')module.exports=Axiom;
 
 'use strict';
-function runBatch(api,p,opt,notify=()=>{}){
+// One iterator for the Worker and the offline fallback. Only the latter yields
+// the UI thread between chunks. Neither path modifies the play clock.
+function* batchSteps(api,p,opt,notify=()=>{},cooperative=false){
   const {games,days,seed,change,credit,extend,level}=opt;
   const s=api.blank(),h=api.hist(),rows=[],curve=[];
   let m,maxDD=0,mark=0,progress=0;
@@ -2911,7 +3023,9 @@ function runBatch(api,p,opt,notify=()=>{}){
       if(net>high)high=net;
       dd=Math.max(dd,high-net);
       if(day===days&&g%stride===0)curve.push([g,net]);
-      if((++progress&32767)===0&&Date.now()-mark>100){
+      ++progress;
+      if(cooperative&&(progress&4095)===0)yield;
+      if((progress&32767)===0&&Date.now()-mark>100){
         mark=Date.now();notify(((day-1)*games+Math.min(g,games))/(days*games));
       }
     }
@@ -2925,6 +3039,9 @@ function runBatch(api,p,opt,notify=()=>{}){
     if(day===days&&curve.at(-1)[0]!==g)curve.push([g,row.net]);
   }
   return {s,h,rows,curve,maxDD,opt,ms:Date.now()-start};
+}
+function runBatch(api,p,opt,notify){
+  return batchSteps(api,p,opt,notify).next().value;
 }
 function workerMain(){
   self.onmessage=({data:{p,opt,levels}})=>{
@@ -3010,6 +3127,12 @@ const ReelController={
   },
   miss:[20,12,16],
   target(m){
+    if(m.choice){
+      // Two V symbols build the line. Only the last reel can break it.
+      const hits=m.guide.hits;
+      const last=hits.length===3?hits[2]:-1;
+      return this.gold.map((stop,i)=>i===last&&!m.choice.win?this.miss[i]:stop);
+    }
     if(m.missed){
       const regular=m.event.startsWith('+')?this.gold:this.positions(m.role,m.s.g);
       return this.miss.map((v,i)=>m.guide.hits[0]===i&&m.guide.order[0]===i?regular[i]:v);
@@ -3264,12 +3387,17 @@ function display(deferCounter=false){
   show('balance',signed(s.net));
   panelLights(m);
   NormalScreen.prompt(m);
+  if(pending?.driveStep&&!task){
+    const g=pending.guide;
+    if(!g)show('prompt','停止ボタンで解放');
+    else if(!g.missed)show('prompt','次は '+('左中右'[g.order[g.hits.length]])+'リールを停止');
+  }
   $('delta').innerHTML=signed(s.net)+'<small> 枚</small>';
   $('delta').className=s.net<0?'negative':'';
   $('rate').innerHTML=s.bet?fmt(s.out/s.bet*100,2)+'<small> %</small>':'—<small> %</small>';
   rows('stats',[['総回転数',fmt(s.g),'G'],['通常時',fmt(s.normal),'G'],['CZ間実G / 液晶G',fmt(m.czGap)+' / '+fmt(m.meter),'G'],['ボーナス間',fmt(m.gap),'G'],['AT間',fmt(m.atGap),'G'],['所持メダル',fmt(opt.credit+s.net),'枚'],['総投入 / 払出',fmt(s.bet)+' / '+fmt(s.out),'枚']]);
-  rows('hits',[['CZ 回数 / 成功率',fmt(s.cz)+' / '+pct(s.wins,s.wins+s.loss)],['決戦ボーナス',fmt(s.pulse),'回'],['革命ボーナス',fmt(s.core),'回'],['AT 初当たり',fmt(s.at),'回'],['上位AT 突入',fmt(s.upper),'回'],['DRIVE 発生',fmt(s.drive),'回']]);
-  rows('records',[['セット数',m.set],['AT残り',q===5||q===6?m.left:0,'G'],['AT獲得',fmt(m.earned),'枚'],['最高AT獲得',fmt(s.peakAT),'枚'],['最大ハマり',fmt(s.maxGap),'G'],['再遊技',fmt(s.replays),'回']]);
+  rows('hits',[['CZ 回数 / 成功率',fmt(s.cz)+' / '+pct(s.wins,s.wins+s.loss)],['決戦ボーナス',fmt(s.pulse),'回'],['革命ボーナス',fmt(s.core),'回'],['AT 初当たり',fmt(s.at),'回'],['上位AT 突入',fmt(s.upper),'回'],['革命分岐 正解 / 発生',fmt(s.branchHits)+' / '+fmt(s.branches),'回'],['DRIVE 発生',fmt(s.drive),'回'],['追撃 突入 / 加算',fmt(s.pursuits)+' / '+fmt(s.chases),'回']]);
+  rows('records',[['セット数',m.set],['AT残り',m.opening?'??':q===5||q===6?m.left:0,'G'],['AT獲得',fmt(m.earned),'枚'],['最高AT獲得',fmt(s.peakAT),'枚'],['最大ハマり',fmt(s.maxGap),'G'],['再遊技',fmt(s.replays),'回']]);
   $('trace').hidden=!$('debug').checked;
   $('bet').disabled=!!task||phase!=='idle';
   $('lever').disabled=!!task||!(phase==='bet'||(m.replay&&phase==='idle'));
@@ -3383,13 +3511,13 @@ function play(action){
     }
     if(animated&&speed()){
       beginSpin(true);
-      const order=navOrder(machine,pending)||(machine.state===7?api.challengeOrder:[0,1,2]);
+      const order=pending.choice?api.blindOrder:navOrder(machine,pending)||(machine.state===7?api.challengeOrder:[0,1,2]);
       let pos=0;
       function stopNext(){
         if(!task||!pending)return;
         if(pos===2&&action==='1')task=null;
         brake(order[pos++]);
-        const timing=Harakiri.delay(pos)||RushStage.delay(pos)||Direction.autoDelay(pos);
+        const timing=DriveScene.hold()||Harakiri.delay(pos)||RushStage.delay(pos)||Direction.autoDelay(pos);
         const delay=timing|| (pos<3?(isAim(machine,pending)?520:machine.state===7||isDuel(machine)?265:135):
           cinema.shot?lengthOf(cinema.shot):NormalScreen.hold||machine.event||!$('burst').hidden?Math.max(NormalScreen.hold,1400):360);
         const showResult=pos===3&&SessionResults.visible;
@@ -3434,6 +3562,10 @@ function strikeLabel(i){
   return (i+1)+'回目　'+(1+Math.floor(i/3))+'G・第'+(i%3+1)+'停止';
 }
 function darkSettings(v){
+  $('driveRates').innerHTML=table(['設定','分岐 基本','分岐 上位','DRIVE 基本','DRIVE 上位'],v.levels.map((l,i)=>{
+    const base=api.driveRates(v,l,false),upper=api.driveRates(v,l,true);
+    return [i+1,...[base.branch,upper.branch,l.drive*v.driveRules.basicFactor,l.drive].map(r=>fmt(100*r,2)+'%')];
+  }));
   const rows=$('darkRows');rows.replaceChildren();
   if(v.judgeG>30){rows.textContent='判定Gが30を超える場合は JSON で設定してください。';return}
   v.blackoutMix.forEach((row,i)=>{
@@ -3456,7 +3588,7 @@ function darkSettings(v){
 }
 function edit(v,msg){$('editor').value=json(v);show('message',msg);darkSettings(v)}
 $('editor').oninput=()=>{
-  try{darkSettings(edited())}catch{$('darkRows').textContent='JSON の入力を確認してください。'}
+  try{darkSettings(edited())}catch{$('driveRates').textContent=$('darkRows').textContent='JSON の入力を確認してください。'}
 };
 $('undo').onclick=()=>edit(cfg,'編集中の変更を破棄しました');
 $('default').onclick=()=>edit(defaults,'初期値を読み込みました。適用で確定します');
@@ -3474,8 +3606,11 @@ $('file').onchange=async e=>{
 };
 $('presets').innerHTML=[1000,3000,5000,8000,10000,100000,1000000,10000000].map(n=>'<button type="button" value="'+n+'">'+fmt(n)+'G</button>').join('');
 all('#presets button').forEach(b=>b.onclick=()=>$('batchForm').elements.games.value=b.value);
+// WebKit may fetch a Blob worker asynchronously, after the constructor has returned.
+let workerURL=null;
 function endWorker(msg){
   worker?.terminate();worker=null;
+  if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null}
   $('cancel').disabled=true;$('batchFields').disabled=$('start').disabled=false;
   show('percent',msg);
 }
@@ -3484,11 +3619,10 @@ $('batchForm').onsubmit=e=>{
   e.preventDefault();
   const o=read('batchForm'),levels=o.level?[o.level]:[1,2,3,4,5,6],p=cfg;
   if(o.days*o.games>1e10){show('percent','設定あたり100億G以内にしてください');return}
-  const url=URL.createObjectURL(new Blob([Axiom.toString(),runBatch.toString(),'('+workerMain.toString()+')()'],{type:'text/javascript'}));
-  worker=new Worker(url);URL.revokeObjectURL(url);
+  if(worker)return;
   $('batchFields').disabled=$('start').disabled=true;$('cancel').disabled=false;
   $('progress').value=0;show('percent','計算中 0%');$('summary').innerHTML='';
-  worker.onmessage=({data:d})=>{
+  const receive=d=>{
     if(d.error)return endWorker(d.error);
     if(d.done)return endWorker('完了 100%');
     $('progress').value=d.progress;show('percent','計算中 '+fmt(d.progress*100,1)+'%');
@@ -3500,8 +3634,37 @@ $('batchForm').onsubmit=e=>{
       if(!$('analysis').hidden)analyze();
     }
   };
-  worker.onerror=e=>endWorker('エラー '+e.message);
-  worker.postMessage({opt:o,levels,p});
+  function offline(){
+    if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null}
+    let job=0,levelIndex=0,iterator;
+    const local=worker={terminate(){clearTimeout(job)}};
+    function chunk(){
+      if(worker!==local)return;
+      try{
+        iterator??=batchSteps(api,p,{...o,level:levels[levelIndex]},
+          f=>receive({progress:(levelIndex+f)/levels.length}),true);
+        const next=iterator.next();
+        if(next.done){
+          receive({result:next.value,progress:++levelIndex/levels.length});
+          if(levelIndex===levels.length)return receive({done:true});
+          iterator=null;
+        }
+        job=setTimeout(chunk,0);
+      }catch(error){endWorker('エラー '+error.message)}
+    }
+    show('percent','端末内で分割計算中');
+    job=setTimeout(chunk,0);
+  }
+  try{
+    workerURL=URL.createObjectURL(new Blob([Axiom.toString(),batchSteps.toString(),runBatch.toString(),'('+workerMain.toString()+')()'],{type:'text/javascript'}));
+    const running=worker=new Worker(workerURL);
+    running.onmessage=({data})=>{if(worker===running)receive(data)};
+    running.onerror=e=>{
+      if(worker!==running)return;
+      e.preventDefault();running.terminate();offline();
+    };
+    running.postMessage({opt:o,levels,p});
+  }catch(error){worker?.terminate();offline()}
 };
 
 // Only audio cut from the uploaded recordings. No oscillator fallback.
@@ -4074,7 +4237,7 @@ function lcd(m){
     case 8:
       ratio=m.left/p.returnG;tip=m.left===1?'最終ゲーム　レバーに託せ':m.set?'引き戻しで次セットへ':'再起動成功で AT へ';badge=m.set?'獲得 '+signed(m.earned)+' 枚':'復帰抽選';break;
   }
-  $('counter').innerHTML=counter+' <b>'+fmt(value)+'</b> '+unit;
+  $('counter').innerHTML=counter+' <b>'+(m.opening?'??':fmt(value))+'</b> '+unit;
   show('missionText',tip);show('signal',badge);
   $('meterTrack').firstElementChild.style.width=Math.min(100,Math.max(0,ratio*100))+'%';
   show('spinResult',spinLabel(m));
@@ -4095,6 +4258,10 @@ function panelLights(m){
 function promptLine(){
   const start=phase==='bet'||machine.replay;
   if(testIndex>=0)return;
+  if(pending?.choice){
+    const hits=pending.guide.hits;
+    show('prompt',task?'革命分岐　｜　自動選択':!hits.length?'中リールを停止':hits[0]===1&&hits.length===1?'左か右を選択':'残りのリールを停止');return;
+  }
   if(!task&&machine.state===7&&start&&!queuedResult&&phase!=='spin'&&$('telemetry').hidden){
     show('prompt','ハラキリチャレンジ　｜　レバー ON');return;
   }
@@ -4118,7 +4285,7 @@ function spinStart(m,next){
   if(order)all('#guideOrder b').forEach((el,i)=>{el.className='';el.textContent=order.indexOf(i)+1});
   $('guideOrder').classList.toggle('gold',isAim(m,next));
   indicate();
-  if(Harakiri.spin(m,next,order)||RushStage.spin(m,next,order))return;
+  if(DriveScene.live(next)||Harakiri.spin(m,next,order)||RushStage.spin(m,next,order))return;
   if(RushStage.controls(m))return;
   if(m.state>1||next.turn.cue?.beat!=='silence')cue(order?'nav':'pull');
   if(m.state<=1||!speedFactor()||order||isDuel(m)||m.state===7)return;
@@ -4136,7 +4303,7 @@ function stopFX(i,next){
     nav.hidden=true;
     if(rest)show('prompt','押し順ミス　｜　残りのリールを停止');
   }
-  if(Harakiri.stop(i,rest))return;
+  if(DriveScene.stop(next,rest)||Harakiri.stop(i,rest))return;
   landed(i,next,rest);
   const quiet=lampStop(rest),entry=!rest&&!RushStage.active(machine)&&RushStage.active(next)&&next.set===1;
   if(!RushStage.stop(i,rest,next.missed)&&!entry&&!quiet&&!(machine.state<=1&&next.turn.cue?.beat==='silence'))CabinetSound.play(machine.state<=1&&next.turn.cue?.special===2?'alternate':'stop',2-rest);
@@ -4186,7 +4353,7 @@ function outcome(old,m){
     const promo=m.set===cfg.upperSet,drive=m.s.drive>old.drive;
     return [promo?'上位 AT 突入':old.q===8?'再起動成功':m.set===1?'AT 突入':'リンク成功',
       drive?'DRIVE +'+m.left+'G':promo?'超革命RUSH':m.set===1?'革命RUSH':'継続！',
-      'SET '+m.set+'　｜　'+m.left+' G 開始',promo||drive?'nova':'prize',true];
+      'SET '+m.set+(m.opening?'　｜　継続':'　｜　'+m.left+' G 開始'),promo||drive?'nova':'prize',true];
   }
   // Terminal results are drawn by SessionResults after settlement.
   if(change&&(q===3||q===4))return [old.q===2?'ゲート突破！':'BONUS',q===4?'革命ボーナス':'決戦ボーナス',q===4?cfg.charge+'枚を目指せ':'ベルを集めろ','prize',true];
@@ -4241,6 +4408,7 @@ function reveal(old,m){
     Harakiri.waitScreen(m.left);return;
   }
   hideBurst();
+  if(DriveScene.finish(m))return;
   if(!speedFactor())return;
   if(old&&old.q!==m.state&&(m.state===8||m.state===0&&old.set)){cue('lose');return}
   if(old?.q<=1&&m.state!==5&&NormalScreen.finish(old,m))return;
@@ -4276,6 +4444,7 @@ function reveal(old,m){
 }
 $('push').onclick=()=>{
   if(SessionResults.visible){SessionResults.hide();promptLine();return}
+  if(DriveScene.hold()){hideBurst();promptLine();return}
   if(Harakiri.skipToV())return;
   if(demo.active){if(demo.answer)demo.answer();return}
   if(machine.state===api.WAIT)return;
@@ -4410,9 +4579,9 @@ function panelResult(old,m){
   deck.classList.remove('precharge','intercept');
   delete deck.dataset.anticipation;
   const restored=old?.q===8&&[5,6].includes(m.state);
-  const drive=old&&m.s.drive>old.drive;
+  const drive=!!m.driveStep;
   if(speedFactor()&&old){
-    if(restored||drive&&old.q!==7)blackOut((restored?510:300)/speedFactor());
+    if(restored)blackOut(510/speedFactor());
     if(old.q!==7&&(drive||m.event.startsWith('+')||old.set<cfg.upperSet&&m.set===cfg.upperSet))box.classList.add('prism');
     if(old.q!==7&&!reduced.matches&&m.event&&m.state!==8&&!box.classList.contains('dark')){
       box.animate([{filter:'brightness(.7)'},{filter:'brightness(1.5)'},{filter:'none'}],460);
@@ -4964,7 +5133,7 @@ function ignite(f,t){
   if(t>=winCardEnd()&&(f.drive||f.promo)){
     const u=t-winCardEnd();
     art(f.promo?'falcon':'strike','',.66);warp(u,'#c43a00');
-    banner(f.promo?'全基点灯　／　超革命RUSH':'ハラキリDRIVE',f.drive?'＋'+f.games+' G':'超革命RUSH',f.drive&&f.promo?'ハラキリDRIVE　／　SET '+f.set:'SET '+f.set+'　｜　'+f.games+' G 開始',u,gold);
+    banner(f.promo?'全基点灯　／　超革命RUSH':'ハラキリDRIVE',f.drive?'＋'+f.games+' G':'超革命RUSH',f.games===null?'SET '+f.set+'　｜　継続':f.drive&&f.promo?'ハラキリDRIVE　／　SET '+f.set:'SET '+f.set+'　｜　'+f.games+' G 開始',u,gold);
     return;
   }
   const u=t-cut,slide=ease((u-640)/700);
@@ -4983,7 +5152,7 @@ function ignite(f,t){
     if(v>680){
       const y=h*.894;
       panel(528,y-24,415,48,['#180900','#802300','#260708','#3e0804','#280206','#360502','#190001','#ffac09']);
-      caption('SET '+f.set+'　／　'+f.games+' G',733,y,40,'#fffab4',385);
+      caption('SET '+f.set+(f.games===null?'　／　継続':'　／　'+f.games+' G'),733,y,40,'#fffab4',385);
     }
   }
   if(u<410)aura(500,mid,640*(1-u/410),h,'#fff06e');
@@ -4994,6 +5163,97 @@ function ignite(f,t){
 }
 function winCardEnd(){return 10300}
 
+  // AXIOM's split cockpit and impact glass. All marks and fractures are drawn
+// in the LCD's coordinate space. Frames consume no gameplay randomness.
+function impactGlass(t,depth){
+  const k=limit(t/320),spread=depth===3?ease(t/460):0;
+  c.save();c.translate(514,h*.49);
+  for(let j=0;j<19;j++){
+    const a=j*TWO/19+.08*Math.sin(7*j),l=(100+depth*95+96*Math.sin(4*j))*k;
+    c.save();c.rotate(a);c.translate(124*spread,0);
+    c.beginPath();c.moveTo(0,0);c.lineTo(l*.17,4);c.lineTo(l*.37,-12);
+    c.lineTo(l*.59,10);c.lineTo(l*.7,-4);c.lineTo(l,-11);
+    c.strokeStyle='#020535';c.lineWidth=7;c.stroke();
+    c.strokeStyle='#eaffff';c.lineWidth=2;c.stroke();
+    c.beginPath();c.moveTo(l*.37,-12);c.lineTo(l*.51,-30);c.lineTo(l*.61,-31);
+    c.lineTo(l*.59,10);c.fillStyle=j%2?'#90dcff40':'#fff4';c.fill();
+    if(spread){
+      c.translate(l*.45*spread,(j%2?-25:26)*spread);c.rotate(spread*j);
+      c.beginPath();c.moveTo(5,-15);c.lineTo(41,0);c.lineTo(-13,10);c.closePath();
+      c.fillStyle='#e8ffff85';c.fill();c.stroke();
+    }
+    c.restore();
+  }
+  c.restore();
+}
+function driveFrame(f,t){
+  const end=f.n===3,choice=f.k==='fork',pursuit=f.k==='chain';
+  const tint=f.n===2&&f.selected===2?'#098eff':'#ec214a';
+  if(choice){
+    // Opposed sight lines indicate the player's input, never the hidden side.
+    const seam=500+Math.sin(t/215)*12;
+    for(const right of [false,true]){
+      c.save();
+      c.beginPath();c.moveTo(seam+75,0);c.lineTo(right?1000:0,0);
+      c.lineTo(right?1000:0,h);c.lineTo(seam-75,h);c.clip();
+      if(!right){c.translate(1000,0);c.scale(-1,1)}
+      art(right?'falcon':'strike','',.93);
+      if(f.n===2&&(right?2:0)!==f.selected)back('#07071bb0');
+      debris(t,right?'#009aff':'#fe5623',true,880);
+      c.restore();
+    }
+    streak(seam+75,0,seam-75,h,16,'#8affff');
+    const win=end&&f.win;
+    if(!end&&!f.n&&t<165){
+      back('#050519d9');streak(0,h*.5,1000,h*.5,7,'#d3ffff');return;
+    }
+    if(win){warp(t,'#b3670b');aura(500,h*.43,400,h*.46,'#de6609')}
+    const line=end?(win?'V 揃い':'継続'):f.n===2&&!f.invalid?(f.selected===0?'左 選択':'右 選択'):'革命分岐';
+    const detail=end?(win?'次のレバーで解放':'次セットへ'):
+      f.invalid?'残りのリールを停止':['中リールを止めろ','左か右を選べ','最後のリールを止めろ'][f.n];
+    caption(end?'SET  '+f.set+'   /   '+(f.upper?'超革命RUSH':'革命RUSH'):'継続確定',500,h*.13,35,'#fff7b6');
+    title(line,500,h*.465,h*.37,win?gold:f.n===2&&!f.invalid&&f.selected===2?ice:red,700,-.062,peal(t+165));
+    streak(115,h*.735,900,h*.67,5,tint);
+    c.fillStyle='#070619df';c.fillRect(0,h*.765,1000,h*.235);
+    caption(detail,500,h*.88,h*.116,'#fffde9',738);
+    if(win){star(704,h*.42,24);debris(t,'#feef45',true)}
+    return;
+  }
+  const col=pursuit?'#0860c0':end?'#b06301':'#ba0819';
+  art('strike',pursuit&&!end?'invert(1) hue-rotate(28deg)':'',.91);
+  if(!end&&pursuit){
+    back('#15006155');
+    if(f.n)impactGlass(t+165,f.n);
+    streak(10,h*.76,980,h*.23,9,'#cbfaff');
+  }else{
+    warp(t,col,490);
+    for(let i=0;i<5;i++){
+      const x=((t*1.22+i*229)%1300)-120;
+      streak(x,h,x+183,0,6,'#ffd213aa');
+    }
+  }
+  if(end&&pursuit)impactGlass(t,3);
+  const label=pursuit?'追撃ドライブ':'ハラキリDRIVE';
+  if(end){
+    caption(label,500,h*.136,39,'#fffabb');
+    title('+'+f.games+'G',500,h*.47,h*.52,pursuit?prism:gold,775,-.06,peal(t+120));
+    if(t<240)aura(450,h*.52,450*(1-t/240),h*.45,'#fcda64');
+    star(723,h*.36,20+6*Math.cos(t/120));
+    const info=(pursuit?'TOTAL '+fmt(f.total)+'G':'SET '+f.set)
+      +(f.bonus?'  ／  別途 +'+f.bonus+'G':'')+(f.stock?'  ／  Vストック':'')
+      +(f.paid>0?'  ／  '+f.paid+'枚':'');
+    caption(info,500,h*.885,37,'#fffce0',850);
+  }else{
+    const titleY=pursuit&&f.n?h*.26:h*.4;
+    title(label,500,titleY,pursuit&&f.n?h*.2:h*.276,pursuit?ice:red,854,-.065,peal(t+155));
+    if(!pursuit){
+      const k=limit((f.n+ease(t/440)*.81)/3);
+      for(let i=0;i<29;i++)panel(117+i*27,h*.645,22,h*.057,i/29<k?gold:chrome);
+    }
+    caption(f.order!=null?'次は '+('左中右'[f.order])+'リール':pursuit?'障壁を砕け':'リール停止で解放',500,h*.858,41,'#ffffff');
+  }
+}
+
   function draw(f,t){
     if(f.follow&&t>=1320){
       draw({...f.follow,a:f.a,b:f.b,d:f.d},t-1320);
@@ -5001,6 +5261,7 @@ function winCardEnd(){return 10300}
     }
     const {k,a,b,d,n=0}=f,mid=h*.5;
     back();
+    if(k==='fork'||k==='grant'||k==='chain'){driveFrame(f,t);return}
     if(f.harakiri){challengeFrame(f,t);return}
     if(f.battle){if(k==='entry')launch(f,t);else fifteen(t);return}
     if(k==='cue'||k==='duel'||k==='aim'){
@@ -5047,9 +5308,9 @@ function winCardEnd(){return 10300}
     }else if(k==='drive'){
       if(t<350){burn(t);return}
       art('strike','',.61);warp(t,t<1290?'#ba1806':'#d45b01');
-      if(t<1290){banner('金翼揃い','AXIOM DRIVE','限界を超えろ！',t-350,red);return}
+      if(t<1290){banner('金翼揃い','上乗せ','限界を超えろ！',t-350,red);return}
       const value=t<1700?Math.floor(f.games*ease((t-1290)/410)):f.games;
-      banner('AXIOM  DRIVE','+'+value+' G','ゲーム数上乗せ',t-1290,prism);
+      banner('金翼揃い','+'+value+' G','ゲーム数上乗せ',t-1290,prism);
     }
   }
   function stop(){cancelAnimationFrame(raf);Harakiri.clear();current=null;canvas.hidden=true;lapse=0}
@@ -5122,13 +5383,13 @@ function ambient(m){
 function leverCall(left){
   if(demo.active||speedFactor())cinema.run({k:'lever',harakiri:'title',left});
 }
-function isAim(m,next){return m.state!==7&&(([5,6].includes(m.state)&&next.event.startsWith('+'))||next.s.drive>m.s.drive)}
+function isAim(m,next){return [5,6].includes(m.state)&&next.event.startsWith('+')}
 function isDuel(m){return m.state===3&&!m.left}
 function sequence(q,n,left,aim){
   const duel=q===3;
   const target=all('#guideOrder b').findIndex(el=>el.classList.contains('next')&&!el.classList.contains('off'));
   const instruction=target<0?'金翼を揃えろ！':(n===2?'最後は':n===1?'次は':'')+['左','中','右'][target]+'リールを停止！';
-  cinema.run({k:aim?'aim':duel?'duel':'cue',n,left,a:aim?'AXIOM  DRIVE':duel?'決戦ボーナス  ／  突破戦':'ハラキリチャレンジ',d:aim?instruction:n===2?'最終停止で決着！':duel?'機竜を撃破せよ！':'紋章を奪い取れ！'});
+  cinema.run({k:aim?'aim':duel?'duel':'cue',n,left,a:aim?'金翼揃い':duel?'決戦ボーナス  ／  突破戦':'ハラキリチャレンジ',d:aim?instruction:n===2?'最終停止で決着！':duel?'機竜を撃破せよ！':'紋章を奪い取れ！'});
 }
 function stageSpin(m,next,n=0){
   if(!speedFactor())return;
@@ -5161,7 +5422,7 @@ function project(old,m){
   const q=m.state,changed=old.q!==q;
   if(changed&&(q===5||q===6)){
     if(m.set===1)return RushStage.entry(m);
-    return {k:'award',harakiri:old.q===7?'win':null,promo:m.set===m.p.upperSet,drive:m.s.drive>old.drive,games:m.left,set:m.set,count:lampCount(m),last:lampCount({p:m.p,set:old.set})};
+    return {k:'award',harakiri:old.q===7?'win':null,promo:m.set===m.p.upperSet,drive:false,games:null,set:m.set,count:lampCount(m),last:lampCount({p:m.p,set:old.set})};
   }
   if(changed&&(q===3||q===4))return {k:'bonus',blue:q===3};
   if(changed&&q===api.WAIT)return Harakiri.readyShot(m.left);
@@ -5350,7 +5611,7 @@ function showDemo(key){
       });
     });
   }else if(key==='rush'){
-    const example=RushStage.example={...machine,state:5,left:20,earned:0,role:-1,set:1,stock:0,p:defaults,start:machine.s.g,event:'革命RUSH × 1'};
+    const example=RushStage.example={...machine,opening:false,grant:null,choice:null,driveStep:null,state:5,left:20,earned:0,role:-1,set:1,stock:0,p:defaults,start:machine.s.g,event:'革命RUSH × 1'};
     lcd(example);deck.classList.add('exhibit');
     release(RushStage.entry(example));
     hint('押し順ナビで15枚を獲得');
@@ -5408,7 +5669,7 @@ const RushStage=(()=>{
   let run=null,raf=0,t0=0,last=0,style=0,upper=false,film='',lastStop=1;
   const active=m=>m.state===5||m.state===6;
   const controls=m=>active(m)||m.state===7||m.state===api.WAIT;
-  const remaining=m=>run&&run.from===m.s.g?Math.max(0,m.left-1):m.left;
+  const remaining=m=>m.opening&&!run?'??':run&&run.from===m.s.g?Math.max(0,m.left-1):m.left;
   const rate=()=>demo.active?1:speedFactor();
   const still=()=>reduced.matches||rate()>=5||!rate();
   const grantMS=5760,introMS=7440;
@@ -5965,6 +6226,69 @@ const Harakiri=(()=>{
   }
   return {spin,stop,delay,retry,lights,preview,duration,playFilm,holdTitle,onScreen,titleCue,titleShot,
     readyShot,readyCue,waitScreen,darkLead,track,skipToV,clear,rim,mix,restore,unmute,impact};
+})();
+
+// Operation-driven display. The only hidden information read here is the
+// outcome *after* the last stop. Choice prompts show both sides equally.
+const DriveScene=(()=>{
+  function forkNav(m){
+    const hits=m.guide.hits,valid=!hits.length||hits[0]===1;
+    nav.hidden=false;nav.classList.remove('targeting','gold');
+    for(let i=0;i<3;i++){
+      const b=nav.children[i];
+      b.textContent=hits.length===2?'3':i===1?'1':'?';
+      b.className=hits.includes(i)?'off':valid&&(hits.length||i===1)?'next':'';
+    }
+    show('prompt',!valid?'残りのリールを停止':['中リールを停止','左か右を選択','最後のリールを停止'][hits.length]);
+  }
+  function live(m,n=0){
+    const fork=!!m.choice,d=m.driveStep;
+    if(!fork&&!d)return false;
+    if(fork){
+      forkNav(m);
+      if(speedFactor()){
+        const hits=m.guide.hits;
+        cinema.run({k:'fork',n,selected:hits[1],invalid:n>0&&hits[0]!==1});
+        cue(n?'hBrake':'rNav');
+      }
+    }else{
+      const guided=m.guide&&!m.missed;
+      if(guided)indicate();else nav.hidden=true;
+      if(!task&&!m.missed)show('prompt',guided?'次は '+('左中右'[m.guide.order[n]])+'リールを停止':'停止ボタンで解放');
+      if(speedFactor()){
+        cinema.run({k:d.kind==='grant'?'grant':'chain',n,order:guided?m.guide.order[n]:null});
+        if(n)cue('rBrake');
+        else{
+          if(guided)cue('rNav');
+          if($('rushEffects').checked)cue(d.kind==='grant'?'slash':'wind');
+        }
+      }
+    }
+    return true;
+  }
+  function stop(m,rest){
+    if(!m.choice&&!m.driveStep)return false;
+    if(rest)return live(m,3-rest);
+    if(speedFactor())cue(m.choice?'hBrake':'rBrake');
+    return true;
+  }
+  function finish(m){
+    if(!m.choice&&!m.driveStep)return false;
+    const f=m.choice,d=m.driveStep,upper=m.state===6;
+    const headline=f?(f.win?'V揃い　次のレバーへ':'継続　SET '+m.set):
+      (d.kind==='grant'?'ハラキリDRIVE':'追撃ドライブ')+' ＋'+d.games+'G';
+    if(!task)show('prompt',headline+(m.missed?'　押し順ミス '+m.payout+'枚':''));
+    if(speedFactor()){
+      cinema.run(f?{k:'fork',n:3,win:f.win,set:m.set,upper}:
+        {...d,k:d.kind==='grant'?'grant':'chain',n:3,set:m.set,paid:m.payout});
+      if(f?.win||d)box.classList.add('prism');
+      if(f){if($('challengeEffects').checked)cue(f.win?'nova':'prize')}
+      else if($('rushEffects').checked)cue(d.kind==='grant'?'rPlus':'break');
+    }
+    return true;
+  }
+  function hold(){return ['fork','grant','chain'].includes(cinema.shot?.k)?cinema.shot.n===3?2350:cinema.shot.n?450:1230:0}
+  return {live,stop,finish,hold};
 })();
 
 'use strict';
@@ -6816,13 +7140,14 @@ const DeveloperPanel={
       (pending?'第3停止後の予定　':'')+'モード '+'ABCD'[m.mode]+'　規定 '+(m.goal-m.offset)+'G　次 '+(next?(next.at-m.offset)+'G':'—'),
       '総 '+m.s.g+'　液晶 '+m.meter+'　CZ間実 '+m.czGap+'　天井計 '+m.since,
       'ボーナス間 '+m.gap+'　AT間 '+m.atGap+'　前兆消化 '+(a?.used||0),
-      '役 '+(api.roles[m.role]||'—')+'　'+(m.event||'')+(m.guide?'　指示 '+m.guide.order.map(i=>'左中右'[i]).join('')+' ／ 停止 '+m.guide.hits.map(i=>'左中右'[i]).join('')+(m.missed?' 不正解':''):' '),
+      '役 '+(api.roles[m.role]||'—')+'　'+(m.event||'')+(m.guide?'　指示 '+(m.choice?'？中？':m.guide.order.map(i=>'左中右'[i]).join(''))+' ／ 停止 '+m.guide.hits.map(i=>'左中右'[i]).join('')+(m.missed?' 不正解':''):' '),
       '高確 '+f.high+'G　×'+f.speed+' 残'+f.remain+'G　加速待ち '+f.accels.map(x=>x.mult+'倍/'+Math.max(0,x.due-f.clock)+'G').join(' '),
       'ブースト '+f.stocks.length+'個　'+(f.boost?'消化中 残'+f.boost.left+'G':'')+'　予約 '+f.stocks.map(x=>Math.max(0,x-f.clock)+'G').join(' '),
       (a?(a.real?'本前兆':'フェイク')+' 消化'+a.used+' 残'+m.left+'G ('+a.lead+'＋'+a.stay+'＋'+a.length+')':'前兆なし')+'　待ち '+f.wait.length,
       '次 '+areas[f.nextStage]+'　演出ID '+(t.cue?.id||0)+' '+(t.cue?.beat||notices[t.cue?.id]||'')+'　特殊 '+(t.cue?.special||0)+'　保留 '+f.claims.map(rewardName).join(' '),
       'CZ連敗 '+m.misses+'　決戦ボーナス連続 '+m.streak+'　AT保留 '+m.stock,
-      'プチュン '+(m.blackout===null?'未判定':m.blackout?m.blackout+'停止目':'非当選'),
+      m.choice?'革命分岐 '+(m.choice.win===null?'選択中':m.choice.win?'V揃い':'継続のみ'):'プチュン '+(m.blackout===null?'未判定':m.blackout?m.blackout+'停止目':'非当選'),
+      '初期G '+(m.opening?m.left:'—')+'　追撃予約 '+(m.chain?Math.round(m.chain.rate*100)+'%':'なし')+'　累計 '+(m.driveStep?.total||0)+'G',
       '区間差 '+m.zone+'　更新 '+m.s.intervals+'　シード '+opt.seed+(m.state===4?'　先行AT '+(m.pass?'当選':'非当選'):'')
     ].join('\n'));
     show('dice','直接 '+t.direct+'G　ブースト '+t.boost+'G　倍率 '+t.factor+'\n加速当選 '+(t.speedWin||0)+'　ストック当選 '+(t.stockWin||0)+'　特殊報酬 '+(rewardName(t.special)||'—')+'\n'+m.trace.map(([k,r])=>k+'　'+r.toFixed(8)).join('\n')+(f.boost?'\nブースト予約 '+f.boost.roll.toFixed(8)+' / '+f.boost.size.toFixed(8):'')+(t.roll!=null?'\nブースト判定 '+t.roll.toFixed(8)+' / '+t.size.toFixed(8):''));
@@ -6834,7 +7159,13 @@ DeveloperPanel.setup();
 const highlights={
   rush:[1,373,'RUSH開始・BGM再生'],
   challenge:[99,221,'STANDBY 2G・ハラキリチャレンジ'],
-  rushResult:[99,1376,'超革命RUSH・最終リザルト'],
+  branch:[3,1101,'革命分岐・中から2択'],
+  branchRight:[5,1513,'革命分岐・別のシード'],
+  branchChain:[423,523,'革命分岐から追撃のチャンス'],
+  drive50:[10,810,'ハラキリDRIVE・50G'],
+  drive100:[10,684,'ハラキリDRIVE・100G'],
+  pursuit:[152,1577,'100Gから追撃ドライブ'],
+  rushResult:[5,840,'超革命RUSH・最終リザルト'],
   bonusResult:[7,759,'革命ボーナス・リザルト'],
   pulseResult:[2,174,'決戦ボーナス・リザルト'],
   campus:[407,0,'掲示板と放課後の学園便'],
@@ -6862,6 +7193,9 @@ function startRoute(key=new URLSearchParams(location.search).get('scene')){
   reels.forEach((_,i)=>drawReel(i));display();
   if(key.endsWith('Result')){SessionResults.present();return}
   if(key==='rush')RushStage.intro(machine);
+  if(key.startsWith('branch')){
+    leverCall(machine.left);show('prompt',machine.replay?'レバー ON で革命分岐へ':'MAX BET → レバー ON で革命分岐へ');return;
+  }
   if(key==='challenge')Harakiri.waitScreen(machine.left);
   if(key==='challenge')show('prompt','STANDBY　｜　MAX BET で準備1G目へ');
   else if(key==='rush'&&muted)show('prompt','スピーカーで音付き再生　｜　MAX BET で開始');
@@ -7383,6 +7717,10 @@ function analyze(){
   show('curveTitle',isBatch?'最終日の差枚グラフ':'差枚グラフ');
   lineChart('curve',r.curve);
   let fields=[['CZ / ボーナス / AT 回数',[s.cz,s.bonus,s.at].map(v=>fmt(v)).join(' / ')],['分母（通常＋CZ）',[s.cz,s.bonus,s.at].map(n=>avg(s.base,n)).join(' / ')],['分母（全G）',[s.cz,s.bonus,s.at].map(n=>avg(s.g,n)).join(' / ')],['AT平均獲得枚数',avg(s.gain,s.done)],['AT平均セット数',avg(s.sets,s.done)],['最高AT獲得枚数',fmt(s.peakAT)],...stats(r)];
+  fields.push(['革命分岐 正解 / 発生',fmt(s.branchHits)+' / '+fmt(s.branches)+'　'+pct(s.branchHits,s.branches)],
+    ['DRIVE / 継続セット',fmt(s.drive)+' / '+fmt(s.opportunities)+'　'+pct(s.drive,s.opportunities)],
+    ['追撃突入 / 100G以上',fmt(s.pursuits)+' / '+fmt(s.drive100)+'　'+pct(s.pursuits,s.drive100)],
+    ['追撃による追加G数',fmt(100*s.chases)+' G']);
   $('means').innerHTML=fields.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'<p class="note">分母はCZ・ボーナス・AT順。平均ATは完了分のみ。日別最終差枚の区間は正規近似です。少数試行や据え置きでは参考値です。</p>';
   compare();
   const plots=[['gap','ボーナス初当たり（100G幅）'],['gain','AT獲得（500枚幅）'],['sets','AT連チャン（セット）'],['daily','最終差枚（1,000枚幅）']];
@@ -7399,8 +7737,8 @@ function csv(name,rows){
   download(name+'.csv','\uFEFF'+rows.map(r=>r.join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
 $('csv').onclick=()=>{
-  const r=current(),keys=['day','g','base','normal','bet','out','net','end','dd','cz','wins','loss','pulse','core','bonus','at','upper','drive','done','gain','sets','intervals','replays'];
-  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','決戦ボーナス','革命ボーナス','ボーナス','AT','上位','DRIVE','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','機械割%'],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:''])]);
+  const r=current(),keys=['day','g','base','normal','bet','out','net','end','dd','cz','wins','loss','pulse','core','bonus','at','upper','drive','opportunities','branches','branchHits','drive100','pursuits','chases','done','gain','sets','intervals','replays'];
+  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','決戦ボーナス','革命ボーナス','ボーナス','AT','上位','DRIVE','継続セット初G','革命分岐','分岐正解','DRIVE100G以上','追撃突入','追撃100G回数','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','機械割%'],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:''])]);
 };
 $('history').onclick=()=>{
   const h=current().h;
@@ -7410,7 +7748,10 @@ $('configOut').onclick=()=>download('axiom-used.json',json(current().p));
 $('info').onclick=()=>$('about').showModal();
 $('sources').innerHTML='<p>初代「パチスロ 革命機ヴァルヴレイヴ」（2022年11月21日）の公開指標を比較用に掲載。メーカー一次資料 A は未確認です。</p>'+table(['設定','機械割 B','ボーナス B','CZ B'],reference.map(([a,b,c],i)=>[i+1,a+'%','1/'+b,'1/'+c]))+'<p>B　<a href="https://p-town.dmm.com/machines/4244" target="_blank" rel="noopener">DMMぱちタウン</a> ／ <a href="https://chonborista.com/slot/sankyo-slot/174976/" target="_blank" rel="noopener">ちょんぼりすた</a>。初代CZは共闘Vチャレンジ。ATは約7.2枚/G、ループ約77%・上位約90%。</p><p>C　AXIOMは独自の仮定モデルです。CZは3系統、ボーナスは決戦ボーナス・革命ボーナス、ATは革命RUSH・超革命RUSHです。DRIVEは長いセットを表します。規定G振分、役確率、昇格・復帰・継続等には仮定があります。区間更新は記録のみです。実機と出玉・分布が異なります。</p><p>ボーナス・RUSHの押し順ベルは全停止がナビ順なら規定払出。ミス時は初期値0枚（仮定）。役の再抽選はありません。自動遊技と高速試行はナビに従います。リプレイは3枚投入・3枚払出相当で次回自動BET。残高不足でも続行します。通常は前兆と再起動を含みます。間隔は通常＋CZ基準です。</p>';
 $('sources').insertAdjacentHTML('beforeend','<p>B　なな徹 初代の解析　'+['小役・高確','モード・前兆','アクセル','ブースト','CZ'].map((s,i)=>'<a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/'+[12533,25462,25463,25464,12534][i]+'/">'+s+'</a>').join(' ／ ')+'</p><p>C　モード移行率・ゾーン配分・マップ色・高確期間の内訳・演出頻度・前兆尺・特殊報酬の役別配分は推定モデルです。演出の期待度は傾向の参考値です。</p>');
-$('sources').insertAdjacentHTML('beforeend','<h3>革命分岐とハラキリDRIVE</h3><p>B　初代の解析では、チャレンジ中の革命分岐は継続濃厚で、押し順の2択正解でV揃い。継続後のレバーONでDRIVEを告知する経路があります。継続セットが50G以上で発生し、超革命RUSHの50G以上選択率は設定6で設定1の約3倍。設定別の正確な出現率は確認できていません。<a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/12538/">なな徹の解析</a></p><p>C　本アプリの初期値は、継続・AT引き戻し時に設定1〜6の順で '+defaults.levels.map(l=>fmt(100*l.drive,1)+'%').join('、')+'。初回を除き、基本・上位で共通です。当選時は50G（80%）か100G（20%）を選び、継続演出の終盤または復帰成功時に告知します。革命分岐の2択・追撃ドライブは未搭載です。AT中の上乗せは別抽選です。</p>');
+$('sources').insertAdjacentHTML('beforeend',
+  '<h3>革命分岐とハラキリDRIVE</h3><p>B　ハラキリチャレンジ中の分岐で継続濃厚。中を止め、左右の2択正解でV揃い、100G以上。失敗しても継続。50G以上のセットは継続後のレバーで告知。超革命RUSHでは設定6が設定1の約3倍。100G表示時の追撃は非経由で約18%、分岐経由で約25%。レア役で追撃へ。継続は31%または77%。</p>'+
+  '<p><a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/12538/">なな徹・分岐と追撃</a> ／ <a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/463/25470/">超革命RUSH</a> ／ DMMぱちタウン・ちょんぼりすた（上記）</p>'+
+  '<p>C　設定別の絶対率と分岐発生率は未確認です。初回20G、上位の50G以上を設定順に '+defaults.levels.map(l=>fmt(100*l.drive,1)+'%').join('、')+'、基本はその半分と仮定。100G枠の半分を2択成功に配分。継続セットの最初の1Gで告知し、追撃は1Gごとに100G加算。確率設定から変更できます。</p>');
 $('guide').innerHTML='<p>役順　'+api.roles.join(' → ')+'。4分類は通常3役、弱3役、強2役、共闘3役。分布以外の確率は独立した条件付き抽選です。</p>'+[
  'navMissPay　ナビ不正解時の払出。初期値0枚は仮定。0〜14枚、成立役の払出が上限。自動遊技と高速試行は全問正解',
  'rolesNormal / rolesPower / pay　通常系・増加系の役分布と払出枚数',
@@ -7426,16 +7767,20 @@ $('guide').innerHTML='<p>役順　'+api.roles.join(' → ')+'。4分類は通常
  'czG / czMix / czHit　CZ長、αβγ分布、系統ごとの役別成功率',
  'pulseBells / pulseG / pulseHit　必要ベル、判定G、4分類別成功率',
  'coreG / charge / extend　基本G、目標払出、4分類別延長率。extendMix / extendBells　振分・延長ベル数',
- 'rounds / longRate　短・長Gと基本・上位の長選択率。driveG / driveMix　DRIVEのG数と振分',
+ 'rounds / longRate　短・長Gと基本・上位の長選択率。初回は長。8セット目以降は driveRules.lateLong を使用。いずれもDRIVEを除く',
+ 'driveG / driveMix　DRIVEのG数と全体振分。上位の選択率は levels の drive、基本はそこに driveRules.basicFactor を乗算',
+ 'driveRules.branchShare　100G以上のうち分岐成功に配分する比率。2択の想定正解率は50%。分岐率は通常継続が足りる範囲に制限。AT引き戻し時に分岐は発生しません',
+ 'driveRules.pursuit / highLoop　100G以上での追撃突入率と、突入時の高ループ選択率。非経由・分岐経由の順。レア役で必ず突入するため、その成立率を下回る値ではレア役成立率が下限',
+ 'driveRules.loop　低・高の追撃継続率。突入後は毎G 100Gずつ加算。1未満で指定',
  'upperSet / judgeG / judgeHit　上位開始セット、判定G、基本・上位の1Gあたりの基準継続率。合算は 1 − (1 − 基準値) の判定G乗',
  'blackoutMix　設定1〜6の順。継続時の各停止位置の割合を第1・第2・第3停止の順に判定G数分指定。各行の合計1。null は従来の当選G比率で各Gの3停止は均等（仮定値）',
  'stock / extra　4分類の保留・加算率。extraMix / extraG　加算振分とG数',
  'returnG / returnHit　再起動期間・決戦ボーナス/革命ボーナス/基本/上位後の復帰率の基準値。期間全体の復帰率は 1 − (1 − 基準値) ^ 期間。interval　区間更新差枚','revealRate　復帰当選時の毎G告知率。未告知なら最終Gに告知。項目のない旧JSONは従来の毎G復帰抽選',
- 'levels　設定1〜6。promote 昇格、core 革命ボーナス比、entry 革命ボーナス先行AT、drive 継続・AT引き戻し時のDRIVE選択率（仮定）。初回は対象外'
+ 'levels　設定1〜6。promote 昇格、core 革命ボーナス比、entry 革命ボーナス先行AT、drive 上位継続セットの50G以上選択率（仮定）。AT引き戻しを含み初回は対象外'
 ].map(t=>'<p>'+t+'</p>').join('');
 let redraw;
 window.onresize=()=>{clearTimeout(redraw);redraw=setTimeout(()=>{if(!$('analysis').hidden)analyze();if(!$('play').hidden)display()},90)};
-const baseline=[["1", "98.56", "492.89", "1087.10", "281.04", "1011.77", "7.28", "-345.28", "116.59"], ["2", "99.60", "490.22", "1078.29", "279.19", "1036.91", "7.35", "-96.99", "118.81"], ["3", "101.35", "488.45", "1057.20", "278.33", "1072.13", "7.30", "323.31", "120.41"], ["4", "103.83", "483.88", "1030.68", "273.47", "1112.10", "7.23", "919.23", "125.35"], ["5", "108.40", "474.08", "988.39", "268.21", "1202.30", "7.25", "2014.90", "130.93"], ["6", "115.06", "464.99", "927.27", "262.51", "1333.55", "7.33", "3613.23", "142.74"]];
+const baseline=[["1", "97.11", "494.25", "1091.68", "281.42", "961.69", "7.20", "-692.57", "119.48"], ["2", "97.87", "491.76", "1083.42", "279.16", "972.44", "7.17", "-511.69", "121.35"], ["3", "100.40", "487.66", "1061.50", "277.77", "1028.62", "7.20", "96.67", "128.03"], ["4", "103.75", "482.68", "1020.90", "273.13", "1090.73", "7.21", "899.77", "135.44"], ["5", "108.49", "473.09", "982.50", "267.78", "1183.75", "7.15", "2036.95", "144.87"], ["6", "115.89", "465.26", "930.22", "262.17", "1358.06", "7.30", "3813.66", "164.12"]];
 $('baseline').innerHTML=table(['設定','機械割%','ボーナス','AT','CZ','AT平均枚','平均連','平均差枚 ± 半幅'],baseline.map(([n,a,b,c,d,e,f,g,h])=>[n,a,b,c,d,e,f,g+' ± '+h]));
 initArt();sources();edit(cfg,'');reset();
 
