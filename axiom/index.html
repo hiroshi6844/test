@@ -4853,6 +4853,10 @@ function reveal(old,m){
   if(old?.q===api.WAIT&&m.state===api.WAIT&&speedFactor()){
     Harakiri.waitScreen(m.left);return;
   }
+  // Keep the first lever's V flight alive even if all three reels stop early.
+  if(promotion?.game===1&&m.state===6&&speedFactor()){
+    Promote.result(promotion,m,old);return;
+  }
   // Carry the opening rainbow across the final brake without restarting it.
   const offset=cinema.shot?.k==='grant'?cinema.time+(cinema.shot.offset||0):undefined;
   hideBurst();
@@ -6062,8 +6066,8 @@ function promoteFrame(f,t){
     else if(u<Harakiri.impact)ignite(f,u);
     else acquireV(f,7940+u-Harakiri.impact);
   }else if(f.game===1){
-    if(!f.n)goldFlight(t-6940);
-    else prismFlight(t-8670);
+    if(t<Promote.prismAt)goldFlight(t-Promote.flightStart);
+    else prismFlight(t-Promote.prismAt);
     // Keep the previous blue set plate on the glass until the second lever.
     for(const side of [0,1]){
       const x=side?828:0,b=h-48;
@@ -6073,7 +6077,7 @@ function promoteFrame(f,t){
   }else if(f.n!==3||t<16370)solarV(f,t);
   else if(t<19880)solarTitle(t);
   else solarDive(t-19880);
-  if(f.n===3&&(f.extra||f.over)&&t<Promote.marks[f.idx]+2100){
+  if(f.n===3&&(f.extra||f.over)&&t<(f.settledAt??Promote.marks[f.idx])+2100){
     title(f.extra||fmt(Math.floor(f.earned/1000)*1000)+' OVER',500,h*.84,53,gold,433,-.03);
   }
   c.restore();
@@ -6223,10 +6227,11 @@ function solarTitle(t){
         c.strokeStyle=prism[i];c.lineWidth=21*(1-q);c.stroke();
       }
     }
-    const pop=.99+2.1*(1-slam)+.05*Math.sin((v-48)*.006);
-    c.save();c.translate(500,y);c.rotate(-.12+(1-slam)*.59);
-    c.shadowColor='#831200';c.shadowBlur=18;
-    title('超',0,0,h*.726,gold,531,-.06,pop);c.restore();
+    // Let the hard enamel edge separate the kanji from the back plate.
+    // A canvas shadow would be re-applied for every stroke of the bevel.
+    const pop=1+2.1*(1-slam)+.026*Math.sin((v-48)*.006);
+    c.save();c.translate(500,h*.485);c.rotate(-.092+(1-slam)*.59);
+    title('超',0,0,h*.708,gold,531,-.06,pop);c.restore();
     star(322,82,27+16*Math.cos(t*.018));star(658,y+54,34);
     flare(500,y,1.87*(1-ease(Math.abs(v-223)/397)));
   }
@@ -6732,10 +6737,24 @@ function driveDisplay(f,t){
     }current=null;canvas.hidden=true;lapse=0}
   function run(f){
     stop();current=f;canvas.hidden=false;
-    h=canvas.clientWidth?Math.round(1000*canvas.clientHeight/canvas.clientWidth):345;
-    if(canvas.width!==1000||canvas.height!==h){canvas.width=1000;canvas.height=h}
+    const width=canvas.clientWidth;
+    h=width?Math.round(1000*canvas.clientHeight/width):345;
+    // Keep the title's narrow bevels sharp on high-density displays. Other
+    // shots retain their original resolution and fixed 1000-unit coordinates.
+    const pixels=f.game===2&&f.promote&&f.n===3?
+      Math.min(2000,Math.max(1000,Math.ceil(width*devicePixelRatio))):1000;
+    const rows=Math.round(h*pixels/1000);
+    if(canvas.width!==pixels||canvas.height!==rows){
+      canvas.width=pixels;canvas.height=rows;
+      c.setTransform(pixels/1000,0,0,rows/h,0,0);
+    }
     const start=performance.now(),rate=demo.active?1:speedFactor()||1;
     const still=reduced.matches||rate>=5;
+    // Reduced motion freezes the V tableau after the lamp transition.
+    // Refresh the payout on that same frame if the last stop comes later.
+    if(still&&f.promote&&f.game===1)f.redraw=()=>{
+      if(current===f&&f.lampIndex==='prism')draw(f,Promote.frameTime(f,lapse,true));
+    };
     function render(now){
       if(current!==f)return;
       if(f.promote||f.rejoin){
@@ -7976,10 +7995,11 @@ const Rejoin=(()=>{
     get source(){return node},get whole(){return whole}};
 })();
 
-// IMG_2111. The display consumes confirmed results only. idx 1..4 and 5..8
-// are two independent games, each clocked from lever and three real stops.
+// IMG_2111. idx records inputs. The V flight has a single clock starting at
+// the first lever. Only the subsequent red-seven game has per-stop cuts.
 const Promote=(()=>{
   const marks=[0,6940,8670,8970,9190,11566,13410,13770,14245,20980,23680];
+  const flightStart=marks[1],prismAt=8670;
   const leadIn=3959,rate=()=>demo.active?1:speedFactor();
   const eligible=m=>m.state===6&&m.set===m.p.upperSet&&m.opening&&m.blackout>0&&!m.grant;
   const keep=()=>cinema.shot?.k==='promote'&&cinema.shot.n===3;
@@ -8041,6 +8061,12 @@ const Promote=(()=>{
     stopAudio();
     const {idx,game,n,order,missed,get}=f;
     if(!audible())return;
+    if(game===1){
+      // One continuous clip. Physical stops still have their own feedback.
+      play(flightStart,marks[5]-12);
+      if(order)cue('rNav');
+      return;
+    }
     // The film carries both the nav cue and a 15-medal chime. Exclude
     // the entire relevant passage when a different result was settled.
     if(game===2&&n===3){
@@ -8051,16 +8077,9 @@ const Promote=(()=>{
       if(get)suffix();else stageDelay(suffix,cut-marks[8]);
       return;
     }
-    if(game===1||order&&!missed){
-      if(play(marks[idx],marks[idx+1]-(idx===4?12:0))){
-        if(game===1&&order&&!n)cue('rNav');
-        if(game===1&&get)CabinetSound.play('rGet',0,.192);
-        return;
-      }
-    }
+    if(order&&!missed&&play(marks[idx],marks[idx+1]))return;
     if(!n&&order)cue('rNav');
     if(n)cue('rBrake');
-    if(get)CabinetSound.play('rGet',0,.192);
   }
   function unmute(){
     if(demo.active&&demo.key==='promote'&&!$('soundDesk').open)showDemo('promote');
@@ -8080,7 +8099,10 @@ const Promote=(()=>{
     else if(!task)show('prompt',machine.replay?'レバー ON で次セットへ':'MAX BET → レバー ON で次セットへ');
   }
   function elapsed(f,ms){
-    if(whole)return Math.max(0,(audio.currentTime-start)*1000-marks[f.idx||0]);
+    if(whole){
+      const origin=f.game===1?flightStart:marks[f.idx||0];
+      return Math.max(0,(audio.currentTime-start)*1000-origin);
+    }
     if(f.voice&&!f.jump&&rate()===1&&CabinetSound.active.has(f.voice))
       return Math.max(0,(audio.currentTime-f.at)*1000+(f.lead||0));
     return ms;
@@ -8090,27 +8112,33 @@ const Promote=(()=>{
       const t=ms-(f.lead||0)+(f.reference?0:-leadIn)+(f.jump?Harakiri.impact:0);
       return !still?t:t< -leadIn?-leadIn-50:t<0?-2000:t<3180?2010:5780;
     }
+    if(f.game===1){
+      const t=flightStart+ms;
+      return !still?t:t<prismAt?7750:10500;
+    }
     const t=marks[f.idx]+ms;
     if(!still)return t;
     if(f.idx===8)return t<16450?15600:t<18100?17500:19400;
-    return [0,7750,8870,9150,10500,12550,13600,14100][f.idx];
+    return [12550,13600,14100][f.n];
   }
   function moving(f,ms,still){
     if(f.k==='award')return ms<duration(f)+(still?0:30000);
+    // Stop only after the rainbow was drawn, even on a throttled frame.
+    if(f.game===1&&still)return f.lampIndex!=='prism';
     return f.idx===8?ms<marks[9]-marks[8]:!still&&ms<30000;
   }
   function lights(f,m){
-    if(!f?.promote||f.k==='award'||f.idx===1)Harakiri.lights(f?.last??Rejoin.previous(m));
+    if(!f?.promote||f.k==='award'||f.game===1&&f.lampIndex!=='prism')Harakiri.lights(f?.last??Rejoin.previous(m));
     else Harakiri.lights(3);
   }
   function sync(f,t){
-    const first=f.k==='award'||f.idx===1,rainbow=f.game===1&&!first;
+    const first=f.k==='award'||(f.game===1&&t<prismAt),rainbow=f.game===1&&!first;
     const title=f.idx===8&&t>=16490;
     const look=first?'win':rainbow?'prism':title?'title':'gold';
     if(deck.dataset.promote!==look)deck.dataset.promote=look;
     Harakiri.rim(first&&t< -leadIn?'black':first&&t<3000?'fire':'gold');
-    if(f.lampIndex!==look){lights(f,machine);f.lampIndex=look}
-    const hue=Math.round((t-8670)*.179+21)%360;
+    if(f.lampIndex!==look){f.lampIndex=look;lights(f,machine)}
+    const hue=Math.round((t-prismAt)*.179+21)%360;
     const bulb=rainbow?'hsl('+hue+' 100% 64%)':first?'#fff9b1':
       title?'#fffbc0':f.idx===8&&t<15230?'#291027':'#51ff44';
     lenses.forEach((el,i)=>el.style.setProperty('--prism',
@@ -8121,6 +8149,16 @@ const Promote=(()=>{
     const f={...details,k:'promote',promote:true,game,n,idx:1+(game-1)*4+n};
     cinema.run(f);
     sound(f);
+  }
+  function updateStops(f,n,details){
+    if(f.game===2){enter({...f,...details},2,n);return}
+    // Preserve the original clock, lamps and audio across all stops and BET.
+    Object.assign(f,details,{n,idx:1+n});
+    if(n===3){
+      f.settledAt=flightStart+cinema.time;
+      if(f.redraw)f.redraw();
+      if(f.get&&!whole&&audible())CabinetSound.play('rGet',0,.192);
+    }
   }
   function spin(m,next,order){
     if(!rate())return false;
@@ -8134,15 +8172,15 @@ const Promote=(()=>{
   function brake(i,rest,next){
     const f=cinema.shot;
     if(f?.k!=='promote'||f.n===3)return false;
-    RushStage.stop(i,rest,next.missed,true);
+    RushStage.stop(i,rest,next.missed,f.game!==1);
     if(!nav.hidden)indicate();
-    if(rest)enter({...f,missed:next.missed},f.game,3-rest);
+    if(rest)updateStops(f,3-rest,{missed:next.missed});
     return true;
   }
   function result(f,m,old){
     if(f.game===1)second.set(m,m.s.g);
-    enter({...f,earned:m.earned,get:hasGet(m),missed:m.missed,extra:m.event,
-      over:Math.floor(m.earned/1000)>Math.floor(old.earned/1000)},f.game,3);
+    updateStops(f,3,{earned:m.earned,get:hasGet(m),missed:m.missed,extra:m.event,
+      over:Math.floor(m.earned/1000)>Math.floor(old.earned/1000)});
     if(f.game===2){
       if(!task&&!m.missed)show('prompt','PUSH で短縮　｜　MAX BET で次へ');
       const card=cinema.shot;
@@ -8163,16 +8201,15 @@ const Promote=(()=>{
     lcd(m);deck.dataset.state=6;deck.classList.add('exhibit');
     return m;
   }
-  // Only the isolated demo has automatic input. Touching a live control
-  // switches to the same per-stop audio cuts as the playable cabinet.
+  // Manual stops during the three-V flight leave the demo soundtrack running.
   function arm(f){
     const idx=f.idx,lever=idx===0||idx===4,finish=idx===8;
     const deadline=marks[idx+1];
     let timer;
     function advance(manual,i){
-      if(cinema.shot!==f)return;
+      if(cinema.shot!==f||f.idx!==idx)return;
       clearTimeout(timer);
-      if(manual&&whole)stopAudio();
+      if(manual&&whole&&(lever||f.game===2))stopAudio();
       demo.pull=demo.brake=null;
       if(finish){
         finishFilm();demoHUD(false,f.missed);Harakiri.lights(3);
@@ -8198,14 +8235,14 @@ const Promote=(()=>{
         stops[i].disabled=true;stops[i].classList.remove('running');
         belts[i].stop((missed?ReelController.miss:f.game===1?[20,13,12]:[20,10,16])[i],!reduced.matches);
         all('#guideOrder b')[i].classList.add('off');indicate();
-        RushStage.stop(i,3-n,missed,true);
+        RushStage.stop(i,3-n,missed,whole||f.game!==1);
         if(missed||n===3)nav.hidden=true;
         if(n===3)RushStage.settle();
         const get=n===3&&f.game===2&&!missed;
         if(get)show('payDigits','15');
         if(missed)show('prompt','押し順ミス　｜　'+(n===3?'払い出しなし':'残りのリールを停止'));
         else if(n===3&&f.game===2)show('prompt','演出デモ　｜　SET 04');
-        enter({...f,missed,get,earned:get?760:missed?745:747},f.game,n);
+        updateStops(f,n,{missed,get,earned:get?760:missed?745:747});
       }
       arm(cinema.shot);
     }
@@ -8240,7 +8277,7 @@ const Promote=(()=>{
     if(ready)ready.then(launch);else launch();
   }
   return {eligible,delay,keep,duration,spin,brake,result,skip,preview,victory,unmute,
-    load,stopAudio,elapsed,moving,frameTime,lights,sync,marks,
+    load,stopAudio,elapsed,moving,frameTime,lights,sync,marks,flightStart,prismAt,
     get source(){return node},get whole(){return whole},get ducked(){return !!node}};
 })();
 
