@@ -528,6 +528,25 @@ canvas#film{margin:0}
 #demoBar #replayScene:enabled{background:#242430}
 #demoBar #demoSound,#demoBar #replayScene{width:38px;padding:0}
 @media(max-width:385px){#demoBar{gap:4px}#demoBar:before{display:none}}
+/* DRIVE changes only the surrounding metalwork, never the reel faces. */
+#cabinet[data-drive]{--light:#ffbc14;--dim:#b82705;--accent:#fff173}
+#cabinet[data-drive=blue]{--light:#4581ff;--dim:#151285;--accent:#76edff}
+#cabinet[data-drive=dark]{--light:#292231;--dim:#0b050c;--accent:#9b6f47}
+#cabinet[data-drive=flash]{--light:#f9fdff;--dim:#756cbd;--accent:#fff}
+#cabinet[data-drive=rainbow]{--light:#55ffad;--dim:#086cb5;--accent:#b8feff}
+#cabinet[data-drive] #crests svg :is(.gem,.beam){fill:var(--light);stroke:var(--accent);filter:drop-shadow(0 0 4px var(--light))}
+#cabinet[data-drive] .links i{background:linear-gradient(var(--light),var(--accent),var(--light));box-shadow:0 0 9px var(--light)}
+#cabinet[data-drive] .arm:after{background:repeating-linear-gradient(#0f061c 0 .3cqw,transparent .5cqw 3cqw),linear-gradient(105deg,var(--dim),var(--light),var(--accent),var(--light),var(--dim))}
+#cabinet[data-drive] .rack{background:radial-gradient(ellipse at 50% 0%,var(--light),var(--dim) 66%,#150a0c)}
+#cabinet[data-drive=title] .reel.moving .strip{visibility:visible}
+#cabinet[data-drive=title] .reel.moving .drum{visibility:hidden}
+#cabinet[data-drive] .stop:disabled:not(.running) i:before,#cabinet[data-drive=title] .stop:enabled i:before{background:radial-gradient(ellipse 70% 30% at 50% 15%,#ffffff49,transparent 85%),linear-gradient(#641622,#39030d 58%,#5e131a);box-shadow:inset 0 0 .75cqw #260619}
+#cabinet[data-drive]:not([data-drive=title]) .stop:is(:enabled,.running) i:before{background:radial-gradient(ellipse 65% 32% at 50% 20%,#fff9,transparent 85%),linear-gradient(#ff3561,#c30014 57%,#ff2655);border-color:#6b0817;box-shadow:inset 0 0 .75cqw #ffb4b5,0 0 1cqw #ff1445}
+#cabinet[data-drive] #guideOrder{top:4%}
+@media(prefers-reduced-motion:no-preference){
+ #cabinet[data-drive=rainbow] :is(#crests,.visor:after,.visor:before,.arm:after,.links){animation:driveSpectrum 1.88s linear infinite}
+ @keyframes driveSpectrum{to{filter:hue-rotate(360deg)}}
+}
 
 #world{position:absolute;inset:0;overflow:hidden;background:#0b1830;z-index:2;isolation:isolate;color:white;user-select:none}
 #atlas{position:absolute;width:200%;height:400%;max-width:none;top:calc(-100% * var(--row));left:calc(-100% * var(--col));transform-origin:calc(25% + var(--col)*50%) calc(12.5% + var(--row)*25%);transform:scale(1.012)}
@@ -3426,6 +3445,9 @@ const ReelController={
   },
   miss:[20,12,16],
   target(m){
+    // Match the centre-line melon and subsequent blank on the DRIVE glass.
+    if(m.driveStep?.kind==='grant'&&m.role===4)return [12,17,19];
+    if(m.driveStep?.kind==='chase'&&m.role===0)return [20,13,2];
     if(m.choice){
       // Two V symbols build the line. Only the last reel can break it.
       const hits=m.guide.hits;
@@ -3686,9 +3708,9 @@ function display(deferCounter=false){
   show('balance',signed(s.net));
   panelLights(m);
   NormalScreen.prompt(m);
-  if(pending?.driveStep&&!task){
+  if(pending&&(pending.driveStep||before?.afterChase)&&!task){
     const g=pending.guide;
-    if(!g)show('prompt','停止ボタンで解放');
+    if(!g)show('prompt','リールを停止');
     else if(!g.missed)show('prompt','次は '+('左中右'[g.order[g.hits.length]])+'リールを停止');
   }
   $('delta').innerHTML=signed(s.net)+'<small> 枚</small>';
@@ -3759,7 +3781,7 @@ $('bet').onclick=()=>{
   const early=cinema.shot?.battle&&cinema.shot.k==='entry'&&!cinema.shot.grantOnly&&cinema.time<RushStage.grantMS;
   const keepTitle=Harakiri.holdTitle();
   const keepVictory=cinema.shot?.harakiri==='win';
-  if(!keepTitle&&!keepVictory)clearScene(machine.state===api.WAIT);
+  if(!keepTitle&&!keepVictory&&!DriveScene.keep())clearScene(machine.state===api.WAIT);
   phase='bet';display();NormalScreen.bet();
   if(!RushStage.controls(machine))cue('bet');
   if(early)RushStage.intro(machine,true);
@@ -3834,7 +3856,7 @@ function play(action){
         const hold=showResult&&cinema.shot?.harakiri==='miss'&&(reduced.matches||speed()>=5)?2500:delay;
         if(task)timer=setTimeout(pos<3?stopNext:tick,Math.max(showResult?2500:0,hold)/(speed()||10));
       }
-      timer=setTimeout(stopNext,(Harakiri.delay(0)||RushStage.delay(0)||Direction.autoDelay(0)||330)/speed());return;
+      timer=setTimeout(stopNext,(DriveScene.hold()||Harakiri.delay(0)||RushStage.delay(0)||Direction.autoDelay(0)||330)/speed());return;
     }
     const size=!speed()?(animated?100:1000):4*speed();
     let done=false;
@@ -4406,7 +4428,7 @@ function syncMusic(){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let sceneTimer,queuedResult,pullTimer;
 const speedFactor=()=>Math.abs(+$('speed').value);
-const frame=m=>({q:m.state,left:m.left,set:m.set,paid:m.paid,earned:m.earned,hold:m.hold,stock:m.stock,drive:m.s.drive,meter:m.meter,boost:m.f.boost,stage:m.f.stage,prior:m.f.pre?.used,stockCount:m.f.stocks.length});
+const frame=m=>({q:m.state,left:m.left,set:m.set,afterChase:m.driveStep?.kind==='chase'&&!m.chain?m.driveStep.total:0,paid:m.paid,earned:m.earned,hold:m.hold,stock:m.stock,drive:m.s.drive,meter:m.meter,boost:m.f.boost,stage:m.f.stage,prior:m.f.pre?.used,stockCount:m.f.stocks.length});
 const flight=['蒼空航路','星雲回廊','宵の軌道'];
 const gateHints=['リプレイで好機','ベルで好機','緑の斜め揃い・青青緑で好機'];
 function glyph(s){return '<svg viewBox="0 0 140 90" aria-hidden="true"><use href="#'+s+'"/></svg>'}
@@ -4773,8 +4795,10 @@ function reveal(old,m){
   if(old?.q===api.WAIT&&m.state===api.WAIT&&speedFactor()){
     Harakiri.waitScreen(m.left);return;
   }
+  // Carry the opening rainbow across the final brake without restarting it.
+  const offset=cinema.shot?.k==='grant'?cinema.time+(cinema.shot.offset||0):undefined;
   hideBurst();
-  if(RBScreen.finish(m)||DriveScene.finish(m))return;
+  if(RBScreen.finish(m)||DriveScene.finish(m,offset))return;
   if(!speedFactor())return;
   if(old&&old.q!==m.state&&(m.state===8||m.state===0&&old.set)){cue('lose');return}
   if(old?.q<=1&&m.state!==5&&NormalScreen.finish(old,m))return;
@@ -4814,6 +4838,7 @@ $('push').onclick=()=>{
     if(machine.rbStep?.end){RBScreen.hide();routeMap(machine)}
     SessionResults.hide();promptLine();return;
   }
+  if(DriveScene.skip())return;
   if(DriveScene.hold()){hideBurst();promptLine();return}
   if(Harakiri.skipToV())return;
   if(demo.active){if(demo.answer)demo.answer();return}
@@ -4875,6 +4900,9 @@ const themes=['red','warning','zone','duel','reactor','red','gold','warning','re
 let blackoutTimer,testTimer,testIndex=-1,signalStyle='';
 function routeMap(m){
   const rail=$('route'),q=m.state,p=m.p;
+  if(DriveScene.mask(m)){
+    rail.title='';rail.innerHTML='<span>DRIVE</span><b class="wide" data-rank="2">SET '+m.set+'</b>';return;
+  }
   if(q<=1&&(m.f.boost||m.f.remain||m.f.pre)){
     const a=m.f.pre,b=m.f.boost;
     const lead=b?'BOOST':a?'SIGNAL':'ACCEL';
@@ -5748,31 +5776,8 @@ function ignite(f,t){
 }
 function winCardEnd(){return 10300}
 
-  // AXIOM's split cockpit and impact glass. All marks and fractures are drawn
-// in the LCD's coordinate space. Frames consume no gameplay randomness.
-function impactGlass(t,depth){
-  const k=limit(t/320),spread=depth===3?ease(t/460):0;
-  c.save();c.translate(514,h*.49);
-  for(let j=0;j<19;j++){
-    const a=j*TWO/19+.08*Math.sin(7*j),l=(100+depth*95+96*Math.sin(4*j))*k;
-    c.save();c.rotate(a);c.translate(124*spread,0);
-    c.beginPath();c.moveTo(0,0);c.lineTo(l*.17,4);c.lineTo(l*.37,-12);
-    c.lineTo(l*.59,10);c.lineTo(l*.7,-4);c.lineTo(l,-11);
-    c.strokeStyle='#020535';c.lineWidth=7;c.stroke();
-    c.strokeStyle='#eaffff';c.lineWidth=2;c.stroke();
-    c.beginPath();c.moveTo(l*.37,-12);c.lineTo(l*.51,-30);c.lineTo(l*.61,-31);
-    c.lineTo(l*.59,10);c.fillStyle=j%2?'#90dcff40':'#fff4';c.fill();
-    if(spread){
-      c.translate(l*.45*spread,(j%2?-25:26)*spread);c.rotate(spread*j);
-      c.beginPath();c.moveTo(5,-15);c.lineTo(41,0);c.lineTo(-13,10);c.closePath();
-      c.fillStyle='#e8ffff85';c.fill();c.stroke();
-    }
-    c.restore();
-  }
-  c.restore();
-}
-function driveFrame(f,t){
-  const end=f.n===3,choice=f.k==='fork',pursuit=f.k==='chain';
+  function driveFrame(f,t){
+  const end=f.n===3,choice=f.k==='fork';
   const tint=f.n===2&&f.selected===2?'#098eff':'#ec214a';
   if(choice){
     // Opposed sight lines indicate the player's input, never the hidden side.
@@ -5804,39 +5809,256 @@ function driveFrame(f,t){
     if(win){star(704,h*.42,24);debris(t,'#feef45',true)}
     return;
   }
-  const col=pursuit?'#0860c0':end?'#b06301':'#ba0819';
-  art('strike',pursuit&&!end?'invert(1) hue-rotate(28deg)':'',.91);
-  if(!end&&pursuit){
-    back('#15006155');
-    if(f.n)impactGlass(t+165,f.n);
-    streak(10,h*.76,980,h*.23,9,'#cbfaff');
+  driveDisplay(f,t);
+}
+// Numerals cut on a 200 × 280 grid. A travelling spectrum passes under a
+// stationary bevel. All three windows read the same cumulative number.
+const driveGlyphs=Object.fromEntries(Object.entries({
+  ...countPaths,
+  '0':'M174 42Q209 86 158 190Q111 280 46 257Q-4 236 22 139Q46 57 116 31L191 4L158 39ZM121 89Q82 99 64 165Q52 218 92 187Q129 143 121 89Z',
+  '1':'M9 87L40 52L136 22L189 3L143 53L98 236L76 272L29 253L81 94L32 108Z',
+  '2':'M14 114L35 62Q60 33 133 26L191 7L165 42Q211 120 78 197L135 189L176 150L153 236L42 250L4 267L13 202Q124 116 115 84Q112 65 76 90L62 123Z',
+  '9':'M160 21Q207 71 153 195L85 254L28 263L42 212L105 166Q-6 201 27 97Q55 13 160 21ZM127 72Q95 62 77 104Q76 142 120 109Z',
+  '+':'M16 109L78 101L89 36L150 19L136 92L193 83L177 152L125 162L110 237L48 256L62 170L5 181Z',
+  'G':'M179 55L152 108L122 73Q54 97 62 200L89 183L92 157L77 160L89 125L194 102L163 143L132 234L94 269L98 227Q-29 304 33 114Q66 31 141 24L195 5Z'
+}).map(([k,d])=>[k,new Path2D(d)]));
+function driveLetter(ch,x,y,w,b,t,blue){
+  const path=driveGlyphs[ch];
+  c.save();c.translate(x,y);c.scale(w/200,b/280);c.translate(-100,-140);
+  c.lineJoin='round';
+  const rim=blue?['#070943','#1d68db','#fff','#74edff','#273574']:
+    ['#480600','#ffad00','#21101b','#11030f','#ffed89'];
+  const shift=t/4.45+x*.16;
+  const face=c.createLinearGradient(5,0,120,306);
+  const cold=['#0bd4ff','#71ffbd','#71fd1b','#21baff','#5125fa','#ff20ac','#30e4ff'];
+  if(blue)cold.forEach((col,i)=>face.addColorStop(i/(cold.length-1),col));
+  else for(let i=0;i<=8;i++)face.addColorStop(i/8,'hsl('+((316+shift+i*45)%360)+' 99% 53%)');
+  const glint=c.createLinearGradient(0,0,65,265);
+  ['#fff9','#fff0','#fff0','#fff8','#15012055','#fff0','#0c033a44','#ffd7'].forEach((s,i)=>
+    glint.addColorStop([0,.23,.37,.45,.46,.52,.86,1][i],s));
+  function edge(width,col,dy){
+    c.save();c.translate(0,dy);c.lineWidth=width;c.strokeStyle=col;c.stroke(path);c.restore();
+  }
+  edge(26,rim[0],10);edge(23,rim[1],6);edge(19,rim[2],3);edge(13,rim[3],2);
+  edge(8,rim[4],0);edge(5,blue?'#0763b8':'#230311',0);
+  c.fillStyle=face;c.fill(path,'evenodd');c.fillStyle=glint;c.fill(path,'evenodd');
+  c.save();c.clip(path,'evenodd');
+  edge(9,'#0900215c',-3);edge(4,'#fff9',3);
+  const shine=(t*.42+x)%1050-380;
+  c.fillStyle='#ffffee6e';c.beginPath();c.moveTo(shine,0);c.lineTo(shine+16,0);c.lineTo(shine-128,280);c.lineTo(shine-154,280);c.fill();
+  c.restore();c.restore();
+}
+function driveNumber(num,t,{blue=false,roll=0,zoom=1,inset=false}={}){
+  const digits=String(num),size=Math.max(3,digits.length),w=704/size;
+  const height=h*(inset?.724:.86),mid=h*(inset?.463:.48),span=digits.length*w;
+  c.save();c.translate(500,mid);c.scale(zoom,zoom);c.rotate(-.034);c.translate(-500,-mid);
+  const left=500-span/2;
+  driveLetter('+',left-65,mid+h*.06,127,h*.55,t,blue);
+  driveLetter('G',1000-left+54,mid+h*.07,140,h*.56,t,blue);
+  for(let i=digits.length-1;i>=0;i--){
+    const x=left+(i+.5)*w,y=mid+(roll?Math.sin(i*4+t/24)*6:0);
+    if(roll&&i===digits.length-1){
+      const frac=roll-1;
+      c.save();c.globalAlpha=.38;
+      driveLetter((+digits[i]+1)%10,x,y-h*(.7-frac*.29),w*.91,height*.72,t,blue);
+      c.restore();
+      driveLetter(digits[i],x,y+h*(frac-.5)*.34,w*.956,height*.91,t,blue);
+    }else driveLetter(digits[i],x,y,w*.956,height,t,blue);
+    if(!roll)star(x+w*.346,y-height*.407,10+8*Math.cos(t/170+i*2));
+  }
+  c.restore();
+}
+function driveFire(t,cold=false){
+  if(cold){
+    back('#061052');art('falcon','',.38);back('#061a9d73');
+    aura(480,h*.5,600,h*.74,'#1024a8');
+    debris(t,'#a4feff',true);
   }else{
-    warp(t,col,490);
-    for(let i=0;i<5;i++){
-      const x=((t*1.22+i*229)%1300)-120;
-      streak(x,h,x+183,0,6,'#ffd213aa');
+    back('#8d2103');plasma(t,true);
+    aura(495,h*.48,660,h*1.3,'#ffc530');aura(494,h*.51,530,h*.62,'#fff483');
+  }
+  c.save();c.globalCompositeOperation='lighter';
+  for(let j=0;j<36;j++){
+    const v=(t/(480+j%7*93)+j*.741)%1;
+    const x=(j*137)%1013,y=h*(1.25-1.58*v);
+    c.beginPath();c.moveTo(x,y+110);c.quadraticCurveTo(x-25,y+3,x+24+Math.cos(t/166+j)*37,y-97);
+    c.quadraticCurveTo(x+16,y+11,x+24,y+14);c.closePath();
+    c.fillStyle=cold?'#206aea2d':'#ffc32842';c.fill();
+    c.fillStyle=cold?'#9fe7ff':'#fffd99';c.fillRect(x+17,y,1+j%4,3+j%6);
+  }
+  c.restore();
+}
+function driveIntro(t){
+  if(t<520){
+    back('#030213');debris(t+320,'#ffdc37',true);
+    const p=ease((t-100)/390);
+    aura(500,h*.5,p*250+1,p*90+1,'#ffaf19');
+    streak(500-p*500,h*.5,500+p*500,h*.5,10,'#ffc100');
+    star(500,h*.5,p*57);return;
+  }
+  const tm=t-520;
+  forge(t);art('strike','',.33);debris(tm,'#ff9d0a');
+  aura(570,h*.6,550,h*.3,'#fe6700');
+  c.save();c.translate(500,h*.5);
+  const z=1+1.3*(1-ease(tm/900))+.044*Math.sin(tm/572);
+  c.scale(z,z);c.translate(-500,-h*.5);
+  title('ハラキリ',441,h*.39,h*.49,red,733,-.116,1);
+  streak(40,h*.84,943,h*.411,12,'#ef2100');
+  title('DRIVE',648,h*.68,h*.39,gold,639,-.096,1);
+  c.restore();
+  if(tm<300)warp(tm,'#e23e15');
+  star(818,h*.48,20+16*Math.cos(t/153));star(159,h*.45,21);
+  const sweep=limit((tm-860)/780);
+  if(sweep>0&&sweep<1)streak(1250*sweep,h,1250*sweep+150,0,13,'#fff490');
+}
+function driveCount(f,t,marks){
+  const first=f.k==='grant',start=first?0:f.base,goal=first?f.target??f.games:f.total;
+  const dt=t-marks.roll;
+  if(t<marks.dark){
+    driveFire(t);
+    const mix=limit(dt/(marks.dark-marks.roll)),step=Math.floor(mix*(goal-start));
+    const amount=Math.max(1,Math.min(goal-1,start+step));
+    driveNumber(amount,t,{roll:1+mix*(goal-start)-step,zoom:1+.24*(1-ease(dt/380))});
+    for(let j=0;j<6;j++){
+      const x=(j*197+t*.72)%1150-50;
+      streak(x,h,x+43,0,4+j%3,'#fffb99ae');
+    }
+    if(dt<230)aura(500,h*.5,610,h*(1-dt/230),'#ffffdd');
+    return;
+  }
+  if(t<marks.digit){
+    back('#090418');aura(500,h*.51,580,4,'#bc4400');return;
+  }
+  if(t<marks.land){
+    const v=limit((t-marks.digit)/(marks.land-marks.digit));
+    driveFire(t);warp(t,'#d54543');
+    // Pivot the heavy final glyph past the glass, showing its gold edge.
+    const theta=(v-.37)*3.64,depth=67*Math.sin(theta),w=(.12+.88*Math.abs(Math.cos(theta)))*580;
+    const last=String(goal).slice(-1);
+    c.save();c.translate(500,h*.48);c.rotate(-.15+v*.22);
+    c.scale(w/200,h*1.55/280);c.translate(-100,-140);
+    c.lineJoin='round';c.lineWidth=13;c.strokeStyle='#842907';
+    for(let j=8;j>0;j--){c.save();c.translate(depth*j/20,2);c.stroke(driveGlyphs[last]);c.restore()}
+    c.restore();driveLetter(last,500,h*.48,w,h*1.47,t,false);
+    streak(0,h*.75,1000,h*.33,11,'#fb4866');
+    if(v<.22)aura(500,h*.5,800,h*(1-v/.22),'#fff');
+    return;
+  }
+  driveFire(t);
+  const land=t-marks.land,p=limit(land/(marks.face-marks.land));
+  driveNumber(goal,t,{zoom:1+.92*(1-ease(p))-.032*Math.sin(p*Math.PI),inset:!first});
+  if(p<1){
+    aura(510,h*.5,800*(1-p),h*1.18,'#ffffaa');debris(land,'#fffaa0');
+  }
+  if(!first)driveTotal(f,t,marks);
+}
+function driveTotal(f,t,marks){
+  const dt=t-marks.total;
+  if(dt>=0)title('TOTAL',112,h*.131,h*.122,gold,189,-.052,ease(dt/210));
+  if(f.games&&t>=marks.get){
+    title(f.games+'G GET!',736,h*.89,h*.126,gold,392,-.023,peal(t-marks.get+132));
+    const k=limit((t-marks.get)/570);
+    if(k<1)aura(526+412*k,h*.85,72,42,'#fff');
+  }
+}
+// Two independent fracture centres. Each spoke has stable joints, so an
+// existing crack remains in place when the next stop adds another web.
+function splinter(cx,cy,reach,progress,seed){
+  const rows=12,points=[];
+  for(let i=0;i<rows;i++){
+    const a=(i+seed*.27)*TWO/rows+.1*Math.sin(9*i);
+    const ring=[];
+    for(let j=0;j<6;j++){
+      const u=a+.094*Math.sin(j*7.1+8.67*i+seed);
+      const r=reach*Math.min(progress,j*(.119+.025*j))*(1+.17*Math.sin(31*j+.7*i));
+      ring.push([cx+Math.cos(u)*r,cy+Math.sin(u)*r*.61]);
+    }
+    points.push(ring);
+  }
+  const cracks=new Path2D();
+  for(let i=0;i<rows;i++){
+    const a=points[i],b=points[(i+1)%rows];
+    cracks.moveTo(...a[0]);
+    for(let j=1;j<a.length;j++){
+      cracks.lineTo(...a[j]);
+      if(j>4||(i+3*j+seed)%4===2)continue;
+      const far=b[j-1+(i+j+seed)%2];
+      cracks.lineTo(...far);cracks.moveTo(...a[j]);
+      c.beginPath();c.moveTo(...a[j]);c.lineTo(...far);c.lineTo(...a[j-1]);c.closePath();
+      c.fillStyle=['#d7f6ff38','#00174840','#faffff80','#5889f43a'][(i*7+seed+j)%4];c.fill();
     }
   }
-  if(end&&pursuit)impactGlass(t,3);
-  const label=pursuit?'追撃ドライブ':'ハラキリDRIVE';
-  if(end){
-    caption(label,500,h*.136,39,'#fffabb');
-    title('+'+f.games+'G',500,h*.47,h*.52,pursuit?prism:gold,775,-.06,peal(t+120));
-    if(t<240)aura(450,h*.52,450*(1-t/240),h*.45,'#fcda64');
-    star(723,h*.36,20+6*Math.cos(t/120));
-    const info=(pursuit?'TOTAL '+fmt(f.total)+'G':'SET '+f.set)
-      +(f.bonus?'  ／  別途 +'+f.bonus+'G':'')+(f.stock?'  ／  Vストック':'')
-      +(f.paid>0?'  ／  '+f.paid+'枚':'');
-    caption(info,500,h*.885,37,'#fffce0',850);
-  }else{
-    const titleY=pursuit&&f.n?h*.26:h*.4;
-    title(label,500,titleY,pursuit&&f.n?h*.2:h*.276,pursuit?ice:red,854,-.065,peal(t+155));
-    if(!pursuit){
-      const k=limit((f.n+ease(t/440)*.81)/3);
-      for(let i=0;i<29;i++)panel(117+i*27,h*.645,22,h*.057,i/29<k?gold:chrome);
-    }
-    caption(f.order!=null?'次は '+('左中右'[f.order])+'リール':pursuit?'障壁を砕け':'リール停止で解放',500,h*.858,41,'#ffffff');
+  c.lineJoin='round';
+  for(const [w,col] of [[8,'#0f165875'],[4.6,'#a3c5ff'],[2.25,'white']]){
+    c.lineWidth=w;c.strokeStyle=col;c.stroke(cracks);
   }
+}
+function driveGlass(f,t){
+  const n=f.n;
+  driveFire(1020+n*215+t,true);
+  driveNumber(f.base,0,{blue:true,inset:true});
+  if(!n){
+    if(t<160)aura(500,h*.55,850,h*(1-t/160),'#dfffff');
+    return;
+  }
+  const j=1-ease(t/270);
+  back('#090e484a');
+  c.save();c.translate(j*9*Math.cos(t/16),j*5*Math.sin(t/16));
+  splinter(92,h*.69,447,n>1?1:ease((t+14)/185),1);
+  if(n>=2)splinter(798,h*.72,412,n>2?1:ease((t+10)/184),2);
+  if(n===3)splinter(508,h*.5,430,ease((t+18)/180),3);
+  c.restore();
+  if(j>0){
+    const x=[0,92,798,508][n],y=h*(n===3?.5:.69);
+    streak(x-470,y+39,x+487,y-41,32*j,'#b9eaff');
+    aura(x,y,480*j,378*j,n===2?'#ffae3d':'#ecffff');
+    star(x,y,j*102);
+  }
+}
+let driveUnit;
+function driveBreak(t){
+  const k=limit(t/975);
+  back('#050425');warp(t,k<.47?'#5a41b9':'#a12b17');
+  for(let i=0;i<22;i++){
+    const a=i*2.396;
+    const x=Math.cos(a),y=Math.sin(a)*.48;
+    streak(500+90*x,h*.5+90*y,500+680*x,h*.5+y*750,5+i%6*3,prism[i%8]);
+  }
+  driveUnit??=RushStage.painter(c,4);
+  driveUnit.unit(500+73*Math.cos(k*7),h*.62,(.22+ease((k-.2)/.6)*h/134)*(1+1.2*k*k*k),.54*(1-k)-.16,t,false);
+  // Flying facets retain the colours of the frozen display.
+  for(let i=0;i<109;i++){
+    const a=i*2.4,r=(50+i%13*24)+k*(185+i%11*81),s=(6+i%9*4)*(1.5-k*.82);
+    const x=500+Math.cos(a)*r,y=h*.52+Math.sin(a)*r*.6+91*k*k;
+    if(x< -92||x>1092||y< -95||y>h+95)continue;
+    c.save();c.translate(x,y);c.rotate(a+t*.005*(i%2?1:-1));
+    c.scale(.12+.88*Math.abs(Math.cos(a+t*.006)),1);
+    c.beginPath();c.moveTo(-s,-s*.87);c.lineTo(s*.67,-s*.5);c.lineTo(s,s*1.26);c.lineTo(-s*.35,s*.57);
+    c.closePath();c.fillStyle=prism[i%8];c.fill();
+    c.strokeStyle='#daffff';c.lineWidth=2.5;c.stroke();
+    c.beginPath();c.moveTo(-s,-.87*s);c.lineTo(s*.67,-.5*s);c.lineTo(s,s*1.26);
+    c.fillStyle='#e9faffb3';c.fill();c.restore();
+  }
+  if(k<.37)aura(500,h*.5,920*(1-k/.37),h,'#d9ffff');
+  if(k>.63)aura(535,h*.47,750*ease((k-.63)/.37),h,'#ffb217');
+}
+function driveDisplay(f,t){
+  c.save();
+  const {opening,chase,check}=DriveScene;
+  if(f.k==='grant'){
+    if(t<opening.roll)driveIntro(t);
+    else driveCount(f,t,opening);
+  }else if(f.n<3||t<80||!f.games&&t<check.restore){
+    driveGlass(f,t);
+    if(!f.games&&f.n===3&&t>205){
+      c.globalAlpha=ease((t-205)/(check.restore-205));
+      back('#132479');driveNumber(f.base,0,{blue:true,inset:true});
+    }
+  }else if(!f.games){
+    driveFire(t);driveNumber(f.total,t,{inset:true});driveTotal(f,t,check);
+  }else if(t<chase.roll)driveBreak(t-80);
+  else driveCount(f,t,chase);
+  c.restore();
 }
 
   function draw(f,t){
@@ -5898,7 +6120,7 @@ function driveFrame(f,t){
       banner('金翼揃い','+'+value+' G','ゲーム数上乗せ',t-1290,prism);
     }
   }
-  function stop(){cancelAnimationFrame(raf);Harakiri.clear();current=null;canvas.hidden=true;lapse=0}
+  function stop(){cancelAnimationFrame(raf);Harakiri.clear();if(deck.dataset.drive)delete deck.dataset.drive;current=null;canvas.hidden=true;lapse=0}
   function run(f){
     stop();current=f;canvas.hidden=false;
     h=canvas.clientWidth?Math.round(1000*canvas.clientHeight/canvas.clientWidth):345;
@@ -5907,6 +6129,17 @@ function driveFrame(f,t){
     const still=reduced.matches||rate>=5;
     function render(now){
       if(current!==f)return;
+      if(f.k==='grant'||f.k==='chain'){
+        lapse=Math.max(0,(now-start)*rate);
+        if(render.card==null||lapse-render.card>=30){
+          render.card=lapse;
+          const t=DriveScene.clock(f,lapse,still);
+          draw(f,t);
+          DriveScene.sync(f,t);
+        }
+        if(!still&&!f.skip&&lapse<DriveScene.duration(f))raf=requestAnimationFrame(render);
+        return;
+      }
       const intro=f.battle&&f.k==='entry';
       const challenge=f.harakiri||f.follow?.harakiri;
       lapse=still&&!intro&&!challenge?4600:(now-start)*rate;
@@ -5976,7 +6209,7 @@ function ambient(m){
 function leverCall(left){
   if(demo.active||speedFactor())cinema.run({k:'lever',harakiri:'title',left});
 }
-function isAim(m,next){return [5,6].includes(m.state)&&next.event.startsWith('+')}
+function isAim(m,next){return !before?.afterChase&&[5,6].includes(m.state)&&next.event.startsWith('+')}
 function isDuel(m){return m.state===3&&!m.left}
 function sequence(n,left,aim){
   const target=all('#guideOrder b').findIndex(el=>el.classList.contains('next')&&!el.classList.contains('off'));
@@ -6079,7 +6312,7 @@ function hitAudio(kind){CabinetSound.play(kind)}
 // A hand-authored preview uses the live LCD compositor and physical controls,
 // but never calls step(), reads the next role, or touches the stats/PRNG.
 const clips={
-  drive:'金翼揃い ＋500G',link:'ハラキリチャレンジ',challengeMiss:'ハラキリチャレンジ・失敗',nova:'3基点灯・上位AT',
+  drive:'金翼揃い ＋500G',driveOnce:'ハラキリDRIVE・追撃1回',link:'ハラキリチャレンジ',challengeMiss:'ハラキリチャレンジ・失敗',nova:'3基点灯・上位AT',
   core:'革命ボーナス',pulse:'ドルシア攻防戦',rush:'AT 突入・15枚役',over:'3,000枚突破'
 };
 $('scenePick').innerHTML=Object.entries(clips).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('');
@@ -6190,6 +6423,7 @@ function showDemo(key){
     };
     autoBrake();
   }
+  if(key==='driveOnce'){DriveScene.preview(hint);return}
   if(link){Harakiri.preview(promo,hint);return}
   if(key==='core'){
     release({k:'bonus',a:'ゲート突破！',b:'革命ボーナス',d:'払出 666 枚を目指せ'});
@@ -6584,7 +6818,7 @@ const RushStage=(()=>{
   function render(now){
     cancelAnimationFrame(raf);raf=0;
     if(layer.hidden||document.hidden||$('play').hidden)return;
-    if(!film&&(still()||now-last>=32||last===0)){paint(now);last=now}
+    if(!film&&!deck.dataset.drive&&(still()||now-last>=32||last===0)){paint(now);last=now}
     if(!still()&&!film)raf=requestAnimationFrame(render);
   }
   document.addEventListener('visibilitychange',()=>render(performance.now()));
@@ -6873,8 +7107,8 @@ const Harakiri=(()=>{
     miss,endCard,revealTotal,returnCut};
 })();
 
-// Operation-driven display. The only hidden information read here is the
-// outcome *after* the last stop. Choice prompts show both sides equally.
+// The opening amount is visible on the spinning reels. Pursuit and the
+// last unsuccessful check share the same glass until the third stop.
 const DriveScene=(()=>{
   function forkNav(m){
     const hits=m.guide.hits,valid=!hits.length||hits[0]===1;
@@ -6886,54 +7120,191 @@ const DriveScene=(()=>{
     }
     show('prompt',!valid?'残りのリールを停止':['中リールを停止','左か右を選択','最後のリールを停止'][hits.length]);
   }
-  function live(m,n=0){
-    const fork=!!m.choice,d=m.driveStep;
-    if(!fork&&!d)return false;
-    if(fork){
+  const rate=()=>demo.active?1:speedFactor();
+  // Times in ms from lever (opening), or from the final stop (pursuit).
+  const opening=Object.freeze({roll:2660,dark:5840,digit:6060,land:7420,face:8020});
+  const chase=Object.freeze({roll:1050,dark:4350,digit:4570,land:5940,face:6540,total:6730,get:7060});
+  const check=Object.freeze({restore:370,total:1470});
+  const isDrive=f=>f?.k==='grant'||f?.k==='chain';
+  const keep=()=>isDrive(cinema.shot)&&cinema.shot.n===3;
+  const mask=m=>keep()&&!cinema.shot.shown&&cinema.shot.turn===m.s.g;
+  // afterChase remembers the last award for one ordinary RUSH game. It
+  // neither grants another 100 nor rolls a second continuation lottery.
+  function stepFor(m){
+    if(m.driveStep)return m.driveStep;
+    if(!before?.afterChase||!RushStage.active(m))return null;
+    return {kind:'end',total:before.afterChase,games:0,
+      bonus:m.event.startsWith('+')?m.left-before.left+1:0,stock:m.stock>before.stock};
+  }
+  function start(d,order){
+    const first=d.kind==='grant';
+    const f=first?{k:'grant',target:d.games}:{k:'chain',base:d.total-d.games};
+    cinema.run({...f,n:0});
+    if(order&&$('rushEffects').checked)cue('rNav');
+    if($('rushEffects').checked)cue(first?'slash':'wind');
+  }
+  function press(n){
+    if($('rushEffects').checked)cue('rBrake');
+    if(n===3)return;
+    const f=cinema.shot;
+    if(!isDrive(f))return;
+    // A quick stop acknowledges the initial amount without restarting the title.
+    if(f.k==='grant'){
+      // The speed-up applies only when stopped early. Keep the moving
+      // reflection at the same phase for a normal or a late stop.
+      f.n=n;
+      if(cinema.time+(f.offset||0)<opening.face)f.offset=opening.face-cinema.time;
+    }else cinema.run({...f,n});
+  }
+  function result(d,m,offset=opening.face){
+    const f={...d,k:d.kind==='grant'?'grant':'chain',n:3,turn:m?.s.g,
+      offset:d.kind==='grant'?Math.max(offset,opening.face):0,payout:m?.payout||0,missed:m?.missed,
+      set:m?.set,base:d.total-d.games};
+    if(m&&hasGet(m)&&$('rushEffects').checked)CabinetSound.play('rGet',0,.192);
+    cinema.run(f);
+    if($('rushEffects').checked&&d.games)cue(d.kind==='grant'?'rPlus':'break');
+  }
+  function live(m){
+    if(m.choice){
       forkNav(m);
-      if(speedFactor()){
-        const hits=m.guide.hits;
-        cinema.run({k:'fork',n,selected:hits[1],invalid:n>0&&hits[0]!==1});
-        cue(n?'hTap':'rNav');
-      }
-    }else{
-      const guided=m.guide&&!m.missed;
-      if(guided)indicate();else nav.hidden=true;
-      if(!task&&!m.missed)show('prompt',guided?'次は '+('左中右'[m.guide.order[n]])+'リールを停止':'停止ボタンで解放');
-      if(speedFactor()){
-        cinema.run({k:d.kind==='grant'?'grant':'chain',n,order:guided?m.guide.order[n]:null});
-        if(n)cue('rBrake');
-        else{
-          if(guided)cue('rNav');
-          if($('rushEffects').checked)cue(d.kind==='grant'?'slash':'wind');
-        }
-      }
+      if(rate()){cinema.run({k:'fork',n:0});cue('rNav')}
+      return true;
     }
+    const d=stepFor(m);
+    if(!d)return false;
+    if(m.guide)indicate();else nav.hidden=true;
+    if(rate())start(d,m.guide);
     return true;
   }
   function stop(m,rest){
-    if(!m.choice&&!m.driveStep)return false;
-    if(rest)return live(m,3-rest);
-    if(speedFactor())cue(m.choice?'hTap':'rBrake');
-    return true;
-  }
-  function finish(m){
-    if(!m.choice&&!m.driveStep)return false;
-    const f=m.choice,d=m.driveStep,upper=m.state===6;
-    const headline=f?(f.win?'V揃い　次のレバーへ':'継続　SET '+m.set):
-      (d.kind==='grant'?'ハラキリDRIVE':'追撃ドライブ')+' ＋'+d.games+'G';
-    if(!task)show('prompt',headline+(m.missed?'　押し順ミス '+m.payout+'枚':''));
-    if(speedFactor()){
-      cinema.run(f?{k:'fork',n:3,win:f.win,set:m.set,upper}:
-        {...d,k:d.kind==='grant'?'grant':'chain',n:3,set:m.set,paid:m.payout});
-      if(f?.win||d)box.classList.add('prism');
-      if(f){if($('challengeEffects').checked)cue(f.win?'nova':'prize')}
-      else if($('rushEffects').checked)cue(d.kind==='grant'?'rPlus':'break');
+    if(!m.choice&&!stepFor(m))return false;
+    if(m.choice){
+      if(rest)forkNav(m);
+      if(rate()){
+        const hits=m.guide.hits;
+        if(rest)cinema.run({k:'fork',n:3-rest,selected:hits[1],invalid:hits[0]!==1});
+        cue('hTap');
+      }
+    }else{
+      if(m.guide&&!m.missed&&rest){
+        indicate();
+        if(!task)show('prompt','次は '+('左中右'[m.guide.order[3-rest]])+'リールを停止');
+      }
+      if(rate())press(3-rest);
     }
     return true;
   }
-  function hold(){return ['fork','grant','chain'].includes(cinema.shot?.k)?cinema.shot.n===3?2350:cinema.shot.n?450:1230:0}
-  return {live,stop,finish,hold};
+  function finish(m,offset){
+    const f=m.choice,d=stepFor(m);
+    if(!f&&!d)return false;
+    if(f){
+      if(!task)show('prompt',f.win?'V揃い　次のレバーへ':'継続　SET '+m.set);
+      if(rate()){
+        cinema.run({k:'fork',n:3,win:f.win,set:m.set,upper:m.state===6});
+        if(f.win)box.classList.add('prism');
+        if($('challengeEffects').checked)cue(f.win?'nova':'prize');
+      }
+    }else if(rate())result(d,m,offset);
+    else if(!task)show('prompt',line(d,m));
+    return true;
+  }
+  function line(d,m=d){
+    return (d.kind==='grant'?'ハラキリDRIVE　＋'+d.games+'G':'TOTAL　＋'+d.total+'G')
+      +(d.bonus?'　別途 ＋'+d.bonus+'G':'')+(d.stock?'　Vストック':'')
+      +(m?.missed?'　押し順ミス '+m.payout+'枚':'');
+  }
+  function clock(f,elapsed,still){
+    if(still||f.skip)return f.k==='grant'?opening.face+450:f.n<3?420:f.games?chase.get+450:check.total+450;
+    return elapsed+(f.offset||0);
+  }
+  function duration(f){
+    if(f.k==='grant')return f.n===3?4600:opening.face+5000;
+    return f.n<3?5000:f.games?chase.get+5300:check.total+8500;
+  }
+  function sync(f,t){
+    let color,ready=false;
+    if(f.k==='grant'){
+      color=t<opening.roll?'title':t<opening.dark?'fire':t<opening.digit?'dark':t<opening.land?'flash':'rainbow';
+      ready=f.n===3;
+    }else if(f.n<3)color=t<120&&f.n?'flash':'blue';
+    else if(!f.games){
+      color=t<check.restore?'blue':'fire';
+      ready=t>=check.total;
+    }else{
+      color=t<chase.roll?'flash':t<chase.dark?'fire':t<chase.digit?'dark':t<chase.land?'flash':'rainbow';
+      ready=t>=chase.total;
+    }
+    if(deck.dataset.drive!==color)deck.dataset.drive=color;
+    if(f.n!==3||f.shown)return;
+    const first=f.shown==null;
+    f.shown=ready;
+    if(ready||first){
+      box.classList.toggle('prism',ready&&!!f.games&&!reduced.matches);
+      if(demo.active){
+        if(ready)show('prompt',f.kind==='end'?'演出デモ　｜　↻ で再生　・　終了で遊技に戻る':'演出デモ　｜　次はレバー ON　・　自動でも進みます');
+      }else{
+        routeMap(machine);
+        if(!task&&phase==='idle')show('prompt',ready?line(f):'PUSH で結果を表示　｜　MAX BET で次へ');
+      }
+    }
+  }
+  function skip(){
+    if(demo.active||!keep()||cinema.shot.shown)return false;
+    cinema.run({...cinema.shot,skip:true});
+    return true;
+  }
+  function hold(){
+    const f=cinema.shot;
+    if(f?.k==='fork')return f.n===3?2350:f.n?450:0;
+    if(!isDrive(f))return 0;
+    const quick=reduced.matches||rate()>=5;
+    if(quick)return f.n===3?1600:f.n?310:700;
+    if(f.k==='grant')return [8050,830,970,2690][f.n];
+    return [1400,670,570,f.games?9410:3450][f.n];
+  }
+  // Reproduce the three sets of stopped symbols and button intervals in
+  // the supplied example. The demo only drives the display and its audio.
+  function preview(hint){
+    const scenes=[
+      [{kind:'grant',games:100,total:100},[12,17,19],[8050,830,970,2690]],
+      [{kind:'chase',games:100,total:200},[20,13,2],[1440,670,570,9420]],
+      [{kind:'end',games:0,total:200},[20,10,15],[1510,550,530]]
+    ];
+    [20,13,7].forEach((row,i)=>land(i,row));
+    let timer;
+    function turn(j){
+      clearTimeout(timer);demo.pull=null;$('lever').disabled=true;
+      finishFilm();box.classList.remove('prism');nav.hidden=true;
+      const [d,rows,delays]=scenes[j];
+      const order=[0,1,2];
+      $('lever').classList.add('pulled');demoAfter(150,()=>$('lever').classList.remove('pulled'));
+      start(d,null);
+      const slow=!j&&!reduced.matches;
+      hint(slow?'ハラキリDRIVE':'停止ボタンで操作　・　自動でも進みます');
+      function spin(){
+        rollReels();stops.forEach(b=>{b.disabled=false;b.classList.add('running')});
+        hint('停止ボタンで操作　・　自動でも進みます');
+        demo.brake=i=>{
+          const at=order.indexOf(i);if(at<0)return;
+          order.splice(at,1);clearTimeout(timer);
+          stops[i].disabled=true;stops[i].classList.remove('running');land(i,rows[i]);
+          const n=3-order.length;press(n);
+          if(n<3){timer=demoAfter(delays[n],()=>demo.brake(order[0]));return}
+          demo.brake=null;
+          hint('判定中');
+          result(d,null,cinema.time+(cinema.shot?.offset||0));
+          if(j<2){
+            demo.pull=()=>turn(j+1);$('lever').disabled=false;
+            timer=demoAfter(delays[n],demo.pull);
+          }
+        };
+        timer=demoAfter(delays[0]-(slow?opening.roll:0),()=>demo.brake(order[0]));
+      }
+      if(slow)demoAfter(opening.roll,spin);else spin();
+    }
+    turn(0);
+  }
+  return {live,stop,finish,hold,preview,skip,keep,mask,clock,duration,sync,opening,chase,check};
 })();
 
 // RB LCD. Only settled outcomes and the current bell's navigation enter this view.
@@ -7955,6 +8326,7 @@ const highlights={
   branchChain:[1013,964,'革命分岐から追撃のチャンス'],
   drive50:[10,810,'ハラキリDRIVE・50G'],
   drive100:[10,684,'ハラキリDRIVE・100G'],
+  driveOnce:[25529,836,'ハラキリDRIVE・追撃1回からTOTALへ'],
   pursuit:[340,1657,'100Gから追撃ドライブ'],
   rushResult:[54,1619,'超革命RUSH・最終リザルト'],
   bonusResult:[7,759,'革命ボーナス・リザルト'],
