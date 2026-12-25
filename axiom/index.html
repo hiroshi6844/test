@@ -1043,6 +1043,21 @@ canvas#dcCurve{height:150px;margin-top:3px}
 #demoBar:has(#demoStrike:not([hidden])){flex-wrap:wrap}
 #demoBar #demoStrike{flex:0 1 140px;max-width:100%;min-width:105px}
 @media(max-width:560px){#demoBar:has(#demoStrike:not([hidden])):before{display:none}#demoBar #demoStrike{order:4;flex:1 0 100%;text-align:center}}
+:is(#hcObserved,#hcExpected,#hcRates) td:last-child{font-weight:bold;color:var(--gold)}
+:is(#hcObserved,#hcExpected,#hcRates) :is(th,td):first-child{text-align:left}
+@media(max-width:620px){
+ :is(#hcObserved,#hcExpected,#hcRates) table{font-size:12px}
+ :is(#hcObserved,#hcExpected,#hcRates) :is(th,td){padding:8px 6px}
+ #hcObserved table,#hcObserved tbody{display:block}
+ #hcObserved thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ #hcObserved tr{display:grid;grid-template-columns:1fr 1fr;margin-bottom:9px;padding:10px 12px;background:#1c1e2b;border-radius:8px;align-items:center}
+ #hcObserved td{display:flex;flex-direction:column;border:0;gap:3px;padding:6px 0;text-align:left}
+ #hcObserved td:before{content:attr(data-label);font-size:11px;color:var(--sub);font-weight:400}
+ #hcObserved td:first-child{font-size:15px;font-weight:bold;display:block}
+ #hcObserved td:first-child:before{display:none}
+ #hcObserved td:first-child:after{content:' RUSH'}
+ #hcObserved td:last-child{font-size:16px}
+}
 
 /* Three bays anchored to the reel columns. */
 #rbScreen{position:absolute;inset:0;z-index:2;overflow:hidden;background:#06151c;color:white;isolation:isolate;pointer-events:none;--rb:#45ffcb;font-weight:900}
@@ -1479,6 +1494,13 @@ canvas#dcCurve{height:150px;margin-top:3px}
   <div id="means" class="fields"></div>
  </div>
  <div class="panel spacious">
+  <h2 data-i="pulse">ハラキリチャレンジの継続率</h2>
+  <p class="note">挑戦したセットを基準に、次のセットに進んだ割合を集計します。失敗後は引き戻しの決着を待ちます。</p>
+  <div id="hcObserved"></div>
+  <p class="note">「直接」はストックと革命分岐を含みます。「引き戻し込み」は直接継続と引き戻し成功の合計を決着数で割った値です。進行中のセットは除きます。</p>
+  <details><summary>ストックなしの理論値を見る</summary><div id="hcExpected"></div></details>
+ </div>
+ <div class="panel spacious">
    <h2>設定別比較</h2><p class="note">各設定の直近の高速試行と2022年初代の解析掲載値（B）。確率は1/nの分母を表示します。未確認の公表値は「—」です。</p>
    <div id="compare"></div><details><summary>初期確率の検証結果を見る（各設定4,000万G）</summary><p class="note">保存済みの独立検証です。シード HOLDOUT-2022、設定変更あり、8,000G×5,000日、即終了。± は平均差枚の95%信頼区間の半幅。ボーナス等は通常＋CZ基準の1/nの分母です。</p><div id="baseline"></div><p class="note">公開値との機械割の差は ＋0.73〜＋1.88 ポイントです。決戦ボーナス中のベル頻度・払出、区間抽選の省略、セット長の仮定、試行終了時の打ち切りなどが影響し得ます。</p></details><div class="grid" id="comparisons"></div>
  </div>
@@ -1499,6 +1521,11 @@ canvas#dcCurve{height:150px;margin-top:3px}
   <p>以下は編集中のJSONから求めた仮定値です。分岐はチャレンジでの継続決定時、DRIVEは継続セットの初期G数が50G以上になる比率です。初回は除きます。</p>
   <div id="driveRates"></div>
   <p class="note">基本は革命RUSH、上位は超革命RUSHです。中を最初に止め、左右を同じ条件で選ぶ想定です。オートは中→左→右に固定し、正解側を参照しません。確率の変更は下のJSONの levels、driveMix、driveRules で行えます。</p>
+ </details>
+ <details id="hcSettings"><summary>ハラキリチャレンジの継続率と引き戻し</summary>
+  <p>下のJSONから求めたストックなしの理論値です。設定1〜6で共通です。ストックがあれば1つ消費して継続します。</p>
+  <div id="hcRates"></div>
+  <p class="note">判定は judgeHit と judgeG、引き戻しは returnHit の3番目・4番目と returnG で変更できます。数値はシミュレーターの仮定です。</p>
  </details>
  <details id="darkSettings"><summary>ハラキリチャレンジ　プチュンの位置</summary>
   <p>継続したときの暗転位置を設定ごとに選べます。押し順は自由です。革命分岐では暗転に代わって同じゲームのレバーで2択が発生します。標準は当選ゲーム内の第1〜第3停止が各1/3です。振り分けは仮定値です。位置を固定しても継続率は変わりません。</p>
@@ -1562,7 +1589,7 @@ canvas#dcCurve{height:150px;margin-top:3px}
  <p>チェックで遊技中の音を選択。各ボタンで試聴できます。もう一度押すと停止します。</p>
  <section id="rushPanel" class="musicPanel">
   <label><input id="rushOn" type="checkbox" checked>RUSH BGM</label>
-  <p>通常・上位RUSHとSTANDBYの曲です。</p>
+  <p>通常・上位RUSHの曲です。STANDBYと判定中は消音します。</p>
   <div><button id="rushListen" type="button" aria-pressed="false">試聴</button>
    <label>曲の音量<input id="rushLevel" type="range" min="0" max="100" value="60"><output id="rushPercent" for="rushLevel"></output></label>
   </div>
@@ -1573,7 +1600,7 @@ canvas#dcCurve{height:150px;margin-top:3px}
  </section>
  <section id="challengePanel" class="musicPanel">
   <label><input id="challengeOn" type="checkbox" checked>ハラキリチャレンジ BGM</label>
-  <p>タイトルから暗転または判定終了まで流れます。</p>
+  <p>STANDBYの開始からタイトルを通して流れ、暗転または判定終了で止まります。</p>
   <div><button id="challengeListen" type="button" aria-pressed="false">試聴</button>
    <label>曲の音量<input id="challengeLevel" type="range" min="0" max="100" value="60"><output id="challengePercent" for="challengeLevel"></output></label>
   </div>
@@ -2551,7 +2578,7 @@ function Axiom(){
       return (v>>>0)/4294967296;
     };
   }
-  const blank=()=>({g:0,base:0,normal:0,bet:0,out:0,net:0,cz:0,wins:0,loss:0,pulse:0,rbDone:0,rbWins:0,rbNet:0,rbGames:0,rbChoices:0,rbUps:0,rbRevolutions:0,core:0,bonus:0,at:0,upper:0,drive:0,branches:0,branchHits:0,opportunities:0,drive100:0,pursuits:0,chases:0,done:0,gain:0,sets:0,peakAT:0,maxGap:0,intervals:0,replays:0});
+  const blank=()=>({g:0,base:0,normal:0,bet:0,out:0,net:0,cz:0,wins:0,loss:0,pulse:0,rbDone:0,rbWins:0,rbNet:0,rbGames:0,rbChoices:0,rbUps:0,rbRevolutions:0,core:0,bonus:0,at:0,upper:0,drive:0,branches:0,branchHits:0,opportunities:0,regularDirect:0,regularStock:0,regularReturn:0,regularEnd:0,upperDirect:0,upperStock:0,upperReturn:0,upperEnd:0,drive100:0,pursuits:0,chases:0,done:0,gain:0,sets:0,peakAT:0,maxGap:0,intervals:0,replays:0});
   const hist=()=>({bonus:[],at:[],gap:{},gain:{},sets:{},daily:{}});
   function bin(h,x,width){let k=Math.floor(x/width)*width;h[k]=(h[k]||0)+1}
   function log(list,row){if(list.length>=100)list.shift();list.push(row)}
@@ -3025,6 +3052,7 @@ function Axiom(){
     decideChallenge(){
       const upper=this.set>=this.p.upperSet;
       const reserved=this.stock>0;
+      this.reservedWin=reserved;
       if(reserved)this.stock--;
       const win=reserved||this.rand('継続判定')<judgeChance(this.p,upper);
       const position=win?blackoutPosition(this.p,this.level,upper,DebugManager.record(this,'暗転位置',this.positionRand())):0;
@@ -3045,7 +3073,17 @@ function Axiom(){
       if(!interactive)for(const i of blindOrder)this.press(i);
       return true;
     }
+    // Count a challenge exactly once, when it resolves. A failed 3G check
+    // remains undecided for the combined rate until recovery ends.
+    resolveChallenge(outcome){
+      const k=this.set>=this.p.upperSet?'upper':'regular';
+      this.s[k+outcome]++;
+      if(this.reservedWin&&outcome==='Direct')this.s[k+'Stock']++;
+      this.reservedWin=false;
+    }
     rush(fresh,route='normal'){
+      if(!fresh&&this.state===J)this.resolveChallenge('Direct');
+      if(!fresh&&this.state===R&&this.set)this.resolveChallenge('Return');
       const p=this.p;
       if(fresh){
         this.s.at++;this.earned=this.set=this.stock=this.atGap=this.since=this.streak=this.misses=0;
@@ -3104,6 +3142,7 @@ function Axiom(){
       }
     }
     finish(){
+      if(this.state===R&&this.set)this.resolveChallenge('End');
       const s=this.s;
       log(this.h.at,[this.day||1,this.start,s.g,this.set,this.earned]);
       bin(this.h.gain,this.earned,500);bin(this.h.sets,this.set,1);
@@ -3698,7 +3737,8 @@ $('bet').onclick=()=>{
   const revive=NormalScreen.rebirth;
   const early=cinema.shot?.battle&&cinema.shot.k==='entry'&&!cinema.shot.grantOnly&&cinema.time<RushStage.grantMS;
   const keepTitle=Harakiri.holdTitle();
-  if(!keepTitle)clearScene(machine.state===api.WAIT);
+  const keepVictory=cinema.shot?.harakiri==='win';
+  if(!keepTitle&&!keepVictory)clearScene(machine.state===api.WAIT);
   phase='bet';display();NormalScreen.bet();
   if(!RushStage.controls(machine))cue('bet');
   if(early)RushStage.intro(machine,true);
@@ -3811,6 +3851,7 @@ function strikeLabel(i){
   return (i+1)+'回目　'+(1+Math.floor(i/3))+'G・第'+(i%3+1)+'停止';
 }
 function darkSettings(v){
+  $('hcRates').innerHTML=challengeTable(v);
   const rr=v.rbRules,percentRow=(name,a)=>[name,...a.map(n=>fmt(n*100,2)+'%')];
   $('rbRates').innerHTML=table(['初期パネル','敵','ジー・エッジ','ヴルトガ'],[
     percentRow('中',rr.middleMix),percentRow('右（中が敵）',rr.rightMix[0]),percentRow('右（中が味方）',rr.rightMix[1])
@@ -3844,7 +3885,7 @@ function darkSettings(v){
 }
 function edit(v,msg){$('editor').value=json(v);show('message',msg);darkSettings(v)}
 $('editor').oninput=()=>{
-  try{darkSettings(edited())}catch{$('rbRates').textContent=$('driveRates').textContent='JSON の入力を確認してください。'}
+  try{darkSettings(edited())}catch{$('hcRates').textContent=$('rbRates').textContent=$('driveRates').textContent='JSON の入力を確認してください。'}
 };
 $('undo').onclick=()=>edit(cfg,'編集中の変更を破棄しました');
 $('default').onclick=()=>edit(defaults,'初期値を読み込みました。適用で確定します');
@@ -4027,7 +4068,9 @@ const CabinetSound={
     source.buffer=buffer;source.loop=loop;
     // Even in fast play, keep the complete blackout clip at its native level.
     const clipSpeed=key==='hDark'?1:speed;
-    const level=(loop?.21:controls.has(key)?.91:challengeFX.has(key)?.94:rushFX.has(key)?.87:eventsAudio.has(key)?.82:.54)/Math.sqrt(clipSpeed);
+    // The opening clips are mixed recordings. Leave headroom for the separate song.
+    const opening=!preview&&ChallengeMusic.mode==='play'&&['hReady','hTitle','hEight'].includes(key);
+    const level=(loop?.21:controls.has(key)?.91:opening?.52:challengeFX.has(key)?.94:rushFX.has(key)?.87:eventsAudio.has(key)?.82:.54)/Math.sqrt(clipSpeed);
     const duration=source.buffer.duration-offset;
     gain.gain.value=level;
     if(loop){
@@ -4282,7 +4325,8 @@ function syncMusic(){
   const session=demo.active?(demo.inRush?'demo:'+demo.key:null):
     machine?.set>0?'at:'+machine.s.at+':'+machine.start:null;
   const running=demo.active?demo.inRush:machine&&[5,6,7,api.WAIT].includes(machine.state)&&speedFactor();
-  const judging=demo.active?demo.challenge:machine?.state===7;
+  // The two standby games and the challenge title share one uninterrupted loop.
+  const judging=demo.active?demo.challenge:machine?.state===api.WAIT||machine?.state===7;
   // Only the actual button triggers silence. The pending draw can already
   // contain a future blackout position while the player is still spinning.
   const dark=judging&&cinema.shot?.harakiri==='black';
@@ -4290,7 +4334,7 @@ function syncMusic(){
   RushMusic.gate(judging||CabinetSound.blackoutEnd()!==null?0:1);
   RushMusic.sync(session,running,.19);
   ChallengeMusic.sync(judging&&!dark?session:null,running,dark?.008:.075);
-  const preparing=demo.active?['link','nova'].includes(demo.key)&&!demo.challenge:machine?.state===api.WAIT;
+  const preparing=!demo.active&&[5,6].includes(machine?.state)&&machine.left<=5;
   if(preparing&&running&&!muted&&audio&&!document.hidden&&!$('play').hidden&&!$('soundDesk').open&&
      $('challengeOn').checked&&!ChallengeMusic.buffer&&!ChallengeMusic.pending){
     ChallengeMusic.load().catch(()=>{ChallengeMusic.el('Error').hidden=false});
@@ -5708,6 +5752,7 @@ function stageDelay(fn,ms){
 }
 function finishFilm(){
   for(const id of laterCalls)clearTimeout(id);laterCalls=[];
+  if(cinema.shot?.harakiri==='win')Harakiri.endVictory();
   cinema.stop();RushStage.film(null);
   if(machine&&!demo.active)lightCrown(lampCount(machine));
 }
@@ -5789,7 +5834,9 @@ function showDemo(key){
   }
   endClip();demo.key=key;
   show('payDigits','00');
-  demo.inRush=!['pulse','core'].includes(key);syncMusic();
+  demo.inRush=!['pulse','core'].includes(key);
+  demo.challenge=key==='link'||key==='nova';
+  syncMusic();
   const drive=key==='drive',promo=key==='nova',link=key==='link'||promo,duel=key==='pulse';
   const level=promo?2:key==='link'?0:key==='core'||duel||key==='rush'?0:3;
   const picker=$('demoStrike');
@@ -6290,8 +6337,6 @@ const Harakiri=(()=>{
   function mix(source){
     // Preserve the BGM playback cursor even through the quiet part of the recording.
     currentAudio=source;
-    const key=CabinetSound.active.get(source)?.key;
-    ChallengeMusic.gate(key==='hTitle'?.45:1);
     const ready=RushMusic.pending||Promise.resolve();
     ready.then(()=>{
       if(source!==currentAudio||!CabinetSound.active.has(source)||RushMusic.mode!=='play')return;
@@ -6301,7 +6346,17 @@ const Harakiri=(()=>{
   }
   function restore(source){
     if(source!==currentAudio)return;
-    currentAudio=null;volume(duck,1);duck=null;ChallengeMusic.gate(1);
+    currentAudio=null;volume(duck,1);duck=null;
+  }
+  function endVictory(){
+    // This may be a scheduled source, still waiting for the blackout to end.
+    // Never cancel hDark or any later reel navigation or payout on this path.
+    for(const [source,clip] of CabinetSound.active){
+      if(clip.lane==='rush'&&clip.key==='hWin'){
+        CabinetSound.fade(source,.018);
+        restore(source);
+      }
+    }
   }
   function unmute(){
     if($('soundDesk').open||!$('challengeEffects').checked)return;
@@ -6339,10 +6394,9 @@ const Harakiri=(()=>{
     if(demo.active){demo.challenge=false;syncMusic()}
     const speed=rate();
     const lead=f.lead||0;
-    // Book the confirmed win on the audio clock. Dismissing the picture
-    // with BET during the blackout must not discard its follow-up sound.
+    // BET alone keeps this shot. Leaving the film cancels its reserved audio.
     if(!f.jump)CabinetSound.play('hWin',0,lead/1000);
-    if(!demo.active&&!task&&!f.jump)show('prompt','演出中　｜　PUSH で短縮　・　'+(machine.replay?'レバー':'BET')+'で次へ');
+    if(!demo.active&&!task&&!f.jump)show('prompt','PUSH で短縮　｜　'+(machine.replay?'レバー':'BET → レバー')+'で次へ');
     const light=()=>{
       // The default fast-play envelope trims the head. At the flash, jump to
       // the matching tail instead of stretching voices or changing pitch.
@@ -6490,7 +6544,7 @@ const Harakiri=(()=>{
     waitScreen(api.standbyGames);readyCue();arm(true,api.standbyGames);
   }
   return {spin,stop,delay,retry,lights,preview,duration,playFilm,holdTitle,onScreen,titleCue,titleShot,
-    readyShot,readyCue,waitScreen,darkLead,track,skipToV,clear,rim,mix,restore,unmute,impact};
+    readyShot,readyCue,waitScreen,darkLead,track,skipToV,clear,rim,mix,restore,endVictory,unmute,impact};
 })();
 
 // Operation-driven display. The only hidden information read here is the
@@ -8298,6 +8352,23 @@ function table(head,body){
   return '<div class="scroll"><table><thead><tr>'+head.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function plotBox(id,title){return '<div class="panel"><h2>'+title+'</h2><canvas height="180" id="'+id+'"></canvas></div>'}
+function challengeTable(p){
+  const rows=[false,true].map(upper=>{
+    const hit=api.judgeChance(p,upper);
+    const back=-Math.expm1(p.returnG*Math.log1p(-p.returnHit[upper?3:2]));
+    return [upper?'上位':'通常',pct(hit,1),pct(back,1),pct(hit+(1-hit)*back,1)];
+  });
+  return table(['RUSH','直接 '+p.judgeG+'G','失敗後 '+p.returnG+'G','引き戻し込み'],rows);
+}
+function challengeStats(s){
+  return table(['RUSH','決着数','直接','うちストック','引き戻し成功','引き戻し込み'],
+    ['regular','upper'].map(k=>{
+      const direct=s[k+'Direct'],back=s[k+'Return'],ended=s[k+'End'];
+      const n=direct+back+ended;
+      return [k==='upper'?'上位':'通常',fmt(n),fmt(direct)+' 回　'+pct(direct,n),
+        fmt(s[k+'Stock'])+' 回',fmt(back)+' 回',pct(direct+back,n)];
+    }));
+}
 function compare(){
   const rows=[],sets=[[],[],[]];
   for(let i=1;i<=6;i++){
@@ -8328,6 +8399,10 @@ function analyze(){
     ['追撃突入 / 100G以上',fmt(s.pursuits)+' / '+fmt(s.drive100)+'　'+pct(s.pursuits,s.drive100)],
     ['追撃による追加G数',fmt(100*s.chases)+' G']);
   $('means').innerHTML=fields.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'<p class="note">分母はCZ・ボーナス・AT順。平均ATと決戦の勝率・平均は完了分のみ。決戦は引き戻しを除きます。日別最終差枚の区間は正規近似です。少数試行や据え置きでは参考値です。</p>';
+  $('hcObserved').innerHTML=challengeStats(s);
+  const headings=all('#hcObserved th');
+  for(const cell of all('#hcObserved td'))cell.dataset.label=headings[cell.cellIndex].textContent;
+  $('hcExpected').innerHTML=challengeTable(r.p);
   compare();
   const plots=[['gap','ボーナス初当たり（100G幅）'],['gain','AT獲得（500枚幅）'],['sets','AT連チャン（セット）'],['daily','最終差枚（1,000枚幅）']];
   $('histograms').innerHTML=plots.map(([k,t])=>plotBox(k,t)).join('');
@@ -8345,7 +8420,9 @@ function csv(name,rows){
 }
 $('csv').onclick=()=>{
   const r=current(),keys=['day','g','base','normal','bet','out','net','end','dd','cz','wins','loss','pulse','core','bonus','at','upper','drive','opportunities','branches','branchHits','drive100','pursuits','chases','done','gain','sets','intervals','replays','rbDone','rbWins','rbNet','rbGames','rbChoices','rbUps','rbRevolutions'];
-  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','決戦ボーナス','革命ボーナス','ボーナス','AT','上位','DRIVE','継続セット初G','革命分岐','分岐正解','DRIVE100G以上','追撃突入','追撃100G回数','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','決戦完了','決戦勝利','決戦完了純枚','決戦完了G','パネル決定','パネル昇格','革命パネル','機械割%'],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:''])]);
+  const hcKeys=['regular','upper'].flatMap(k=>['Direct','Stock','Return','End'].map(v=>k+v));
+  const hcNames=['通常','上位'].flatMap(k=>['直接継続','うちストック','引き戻し成功','終了'].map(v=>k+'RUSH'+v));
+  csv('axiom-days',[['設定','日','G','通常CZ','通常','投入','払出','差枚','残高','最大DD','CZ','成功','失敗','決戦ボーナス','革命ボーナス','ボーナス','AT','上位','DRIVE','継続セット初G','革命分岐','分岐正解','DRIVE100G以上','追撃突入','追撃100G回数','完了AT','完了AT純枚計','完了セット計','区間更新','再遊技','決戦完了','決戦勝利','決戦完了純枚','決戦完了G','パネル決定','パネル昇格','革命パネル','機械割%',...hcNames],...r.rows.map(row=>[r.opt.level,...keys.map(k=>row[k]),row.bet?100*row.out/row.bet:'',...hcKeys.map(k=>row[k])])]);
 };
 $('history').onclick=()=>{
   const h=current().h;
