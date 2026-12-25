@@ -4091,7 +4091,9 @@ const CabinetSound={
     const source=audio.createBufferSource(),gain=audio.createGain(),tail=audio.createGain();
     source.buffer=buffer;source.loop=loop;
     const clipSpeed=counting||key==='hDark'||key==='hTitle'?1:speed;
-    const level=(loop?.21:controls.has(key)?.91:key==='hBrake'?1.33:key==='hTitle'?1:challengeFX.has(key)?.94:rushFX.has(key)?.87:eventsAudio.has(key)?.82:.54)/Math.sqrt(clipSpeed);
+    // Only the 15-medal payout gets a 2 dB lift, before speed attenuation.
+    const rushLevel=key==='rGet' ? .87*10**(2/20) : .87;
+    const level=(loop?.21:controls.has(key)?.91:key==='hBrake'?1.33:key==='hTitle'?1:challengeFX.has(key)?.94:rushFX.has(key)?rushLevel:eventsAudio.has(key)?.82:.54)/Math.sqrt(clipSpeed);
     const duration=source.buffer.duration-offset;
     gain.gain.value=level;
     if(loop){
