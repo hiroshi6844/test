@@ -5472,6 +5472,82 @@ function challengeFrame(f,t){
   else countdown(f,t);
   c.restore();
 }
+// Anchors within each drawing. The standby, count and outcome all use the
+// existing Hara art. No game state or random draws are needed to select a cel.
+const haraShots={
+  lock:[$('actionArt'),0,.32,.42],
+  watch:[document.querySelector('.acrylic img'),null,.206,.49],
+  resolve:[$('atlas'),3,.568,.43],
+  cockpit:[plates.pilot,null,.622,.43],
+  eyes:[$('portraits'),7,.50,.47],
+  fist:[$('school'),5,.342,.40],
+  flare:[$('awaken'),null,.5,.48],
+  quiet:[$('portraits'),1,.33,.445],
+  school:[$('atlas'),0,.692,.395]
+};
+function haraImage(pose,x=500,scale=1,mirror=false,y=.5,clipLeft=0,clipRight=1000){
+  const [img,index,fx,fy]=haraShots[pose];
+  if(!img?.naturalWidth)return false;
+  const atlas=index!==null,cell=index??0;
+  const w=img.naturalWidth/(atlas?2:1),b=img.naturalHeight/(atlas?4:1);
+  const sw=w-4,sh=b-4,k=Math.max(h/sh,1000/sw)*scale;
+  const height=sh*k,width=sw*k;
+  // Keep the eyes at the intended position, including on tall phone screens.
+  // Clamp the crop so the background never peeks through on a wide LCD.
+  const top=Math.max(h-height,Math.min(0,h*y-height*fy));
+  const start=(mirror?1000-x:x)-width*fx;
+  const minX=mirror?1000-clipRight:clipLeft,maxX=mirror?1000-clipLeft:clipRight;
+  const dx=Math.max(maxX-width,Math.min(minX,start));
+  c.save();
+  if(mirror){c.translate(1000,0);c.scale(-1,1)}
+  c.drawImage(img,(cell%2)*w+2,Math.floor(cell/2)*b+2,sw,sh,dx,top,width,height);
+  c.restore();
+  return true;
+}
+// Diagonal split with the brightest edge pointing into the action.
+function haraPanel(pose,edge,color,{right=false,flip=false,scale=1,x=edge*.48,alpha=1}={}){
+  if(alpha<=0)return;
+  const side=right?1000:0,dir=right?-1:1,center=side+edge*dir;
+  const tilt=Math.min(65,edge*.19),a=center+tilt,b=center-tilt;
+  c.save();c.globalAlpha*=alpha;
+  c.save();c.beginPath();c.moveTo(side,0);c.lineTo(a,0);c.lineTo(b,h);c.lineTo(side,h);
+  c.closePath();c.clip();
+  const ready=haraImage(pose,side+dir*x,scale,flip,.5,Math.min(side,b),Math.max(side,a));
+  if(ready){
+    const shade=c.createLinearGradient(0,0,0,h);
+    shade.addColorStop(0,'#08031b47');shade.addColorStop(.28,'transparent');
+    shade.addColorStop(.72,'transparent');shade.addColorStop(1,'#0503198f');back(shade);
+    aura(center,h*.71,146,h*.76,color+'66');
+  }
+  c.restore();
+  if(ready){
+    c.beginPath();c.moveTo(a,0);c.lineTo(b,h);
+    c.strokeStyle='#090416';c.lineWidth=14;c.stroke();
+    c.strokeStyle=color;c.lineWidth=8;c.stroke();
+    c.strokeStyle='#fff';c.lineWidth=2.6;c.stroke();
+    streak(a-15*dir,0,b-15*dir,h,6,color);
+    streak(a+16*dir,0,b+16*dir,h,3,color);
+  }
+  c.restore();
+}
+function haraEyes(t){
+  const focus=ease(t/435);
+  haraImage('eyes',500,1.24-.12*focus,false,.345);
+  const glint=1-ease(t/340);
+  if(glint>0)streak(-40,h*.5,1040,h*.34,41*glint,'#5bfaff');
+}
+// The sequence is keyed only to the visible number. Never foreshadow a hit.
+const countShots=[null,'flare','cockpit','watch','resolve','fist','cockpit','watch','lock'];
+function haraCount(digit,t,hot){
+  const right=digit<=4,v=ease(t/220),pose=countShots[digit]||'lock';
+  const color=hot?'#ff4512':'#93ff27';
+  const edge=(digit>9?220:348)+53*(1-v);
+  const scale=(pose==='watch'?1.08:1.18)+.13*(1-v)+.05*limit(t/2150);
+  const flip=pose==='cockpit'||pose==='resolve'?!right:right;
+  const x=pose==='lock'?edge*.30:pose==='watch'?edge*.42:edge*.48;
+  haraPanel(pose,edge,color,{right,flip,scale,x});
+  if(t<190)streak(right?1000:0,h*.85,500,h*.4,34*(1-v),color);
+}
 function awaiting(f,t){
   back('#021108');
   const drift=t,m=h*.5;
@@ -5496,13 +5572,22 @@ function awaiting(f,t){
     c.font='700 '+size+'px Arial,sans-serif';c.fillStyle='#eeffde';
     c.globalAlpha=.57*Math.sin(Math.PI*u)**.6;c.fillText('STANDBY',x,y);
   }
-  const p=(drift/2010)%1,swirl=Math.sin(p*Math.PI);
-  c.translate(500+212*Math.sin(drift/620),m+Math.cos(drift/477)*h*.233);
-  c.font='700 102px Arial,sans-serif';c.fillStyle='#ffffff';c.globalAlpha=.95;
-  c.scale(.81+.19*swirl,.81+.19*swirl);c.fillText('STANDBY',0,5);
   c.restore();
-  const flash=t-f.pressTime;
-  if(flash>=0&&flash<205)aura([198,500,802][f.pad],h,190,210*(1-flash/205),'#b2ff2a');
+  const flash=t-f.pressTime,pressed=flash>=0&&flash<205;
+  const punch=pressed?1-ease(flash/205):0;
+  haraPanel(f.left===1?'watch':'resolve',446,'#73ff5c',{
+    right:true,flip:f.left===1,x:198,scale:1.06+.04*Math.sin(t/930)+.065*punch
+  });
+  c.save();c.textAlign='center';c.textBaseline='middle';
+  const p=(drift/2010)%1,swirl=Math.sin(p*Math.PI);
+  c.translate(276+17*Math.sin(drift/620),m+Math.cos(drift/477)*h*.106);
+  c.shadowColor='#021e04';c.shadowBlur=15;
+  c.strokeStyle='#033617';c.lineWidth=10;c.lineJoin='round';
+  c.font='700 102px Arial,sans-serif';c.fillStyle='#ffffff';c.globalAlpha=.95;
+  c.scale(.89+.11*swirl,.89+.11*swirl);
+  c.strokeText('STANDBY',0,5,489);c.fillText('STANDBY',0,5,489);
+  c.restore();
+  if(pressed)aura([198,500,802][f.pad],h,190,210*(1-flash/205),'#b2ff2a');
   if(t<375)back('rgba(0,0,0,'+(.9*(1-ease(t/375)))+')');
 }
 const rainbowFace=['#fff','#bdc5ff','#70eaff','#fff','#fff574','#ff9a23','#c56cff','#3342c9'];
@@ -5522,6 +5607,9 @@ function opening(f,t){
   streak(-20,h*.91,1040,-43,24,'#aa33fc');
   streak(445,h+110,850,-55,23,'#deff25');
   streak(0,0,343,h,12,'#88ff00');
+  haraPanel(hot?'flare':'cockpit',365+87*(1-v),hot?'#ffb21c':'#ae57ff',{
+    flip:!hot,scale:1.22+.34*(1-v)+.045*limit(u/1900)
+  });
   debris(u,'#af55ed',true,632);
   c.save();c.translate(674+770*(1-v),h*.445);c.rotate(-.045);
   const z=1+.14*(1-v);
@@ -5676,7 +5764,7 @@ function finalWord(t,split=false){
   const fly=split?ease(t/180):0;
   if(fly===1)return;
   const size=split?1.055:.22+.74*ease(t/240)+.095*limit(t/1070);
-  c.save();c.translate(500,h*.51);c.scale(size,size);c.globalAlpha=1-fly;
+  c.save();c.translate(500,h*.749);c.scale(size*.78,size*.55);c.globalAlpha=1-fly;
   for(let i=0;i<4;i++){
     const dx=i-1.5,x=dx*(198+fly*245),y=(i%2-.5)*12+fly*h*(i%2?-.63:.68);
     drawMark('LAST'[i],x,y,226,h*.88,-.045+dx*.026+fly*dx*.51);
@@ -5689,6 +5777,9 @@ function countdown(f,t){
   const hot=f.upper??(!demo.active&&BranchScene.upper(machine));
   reactor(last&&f.n?elapsed:elapsed+(f.position||0)*300,hot);
   if(last){
+    haraEyes(t+(!f.n?0:460));
+    const shade=c.createLinearGradient(0,0,0,h);
+    shade.addColorStop(.42,'transparent');shade.addColorStop(1,'#000319ed');back(shade);
     if(!f.n)finalWord(t);
     else{
       if(f.n===1)finalWord(t,true);
@@ -5699,6 +5790,7 @@ function countdown(f,t){
   const text=String(f.digit),small=text.length===1;
   back(hot?'#bf00112a':'#44a30523');
   inkBurst(t);
+  haraCount(f.digit,t,hot);
   const v=ease(t/188),angle=(1-v)*1.37;
   const from=f.n===3?0:f.n===1?-1:1;
   const zoom=f.n===3?.18+.82*v:1+1.26*(1-v);
@@ -5743,20 +5835,17 @@ function returnToSchool(t){
     if(t>270)back('rgba(218,236,255,'+(.75*ease((t-270)/250))+')');
     return;
   }
-  const u=ease((t-520)/410),img=$('atlas');
-  back('#121441');
-  if(img.naturalWidth){
-    const w=img.naturalWidth/2,b=img.naturalHeight/4,z=1.25-.25*u;
-    c.drawImage(img,2,2,w-4,b-4,500*(1-z),mid*(1-z),1000*z,h*z);
-  }
-  back('#0d103f8c');
+  const u=ease((t-520)/410);
+  back('#121441');haraImage('school',713,1.04+.21*(1-u));
+  const sky=c.createLinearGradient(0,0,640,0);
+  sky.addColorStop(0,'#060836df');sky.addColorStop(1,'transparent');back(sky);
   for(let side of [-1,1]){
-    c.save();c.translate(500,mid);c.rotate(t*.0008*side);
+    c.save();c.translate(275,mid);c.rotate(t*.0008*side);
     c.beginPath();c.arc(0,0,h*(.5+.2*(1-u)),side*1.57,side*1.57+2.6);
     c.strokeStyle='#91f8ff';c.lineWidth=9;c.stroke();c.restore();
   }
-  title('咲森学園',500,mid*.91,h*.48,chrome,740,-.04,1.3-.3*u);
-  caption('再起動ゾーン',500,h*.82,h*.108,'#d9ffff',485);
+  title('咲森学園',275,mid*.91,h*.361,chrome,471,-.04,1.3-.3*u);
+  caption('再起動ゾーン',275,h*.79,h*.11,'#d9ffff',435);
   if(u<1)back('rgba(212,240,255,'+(.8*(1-u))+')');
 }
 // The count has ended. Never use the blue blackout flash or the V film here.
@@ -5783,6 +5872,8 @@ function endGlass(t){
   }
   c.lineWidth=1.4;c.strokeStyle='#55c3eb4d';c.stroke();
   const edge=ease(t/225);
+  haraPanel('quiet',394,'#64ddfa',{right:true,flip:true,x:139,scale:1.08-.075*limit(t/4200),alpha:edge});
+
   for(const a of [-1,1])for(const b of [-1,1]){
     c.save();c.translate(500+a*(500+64*(1-edge)),b<0?0:h);c.scale(-a,-b);
     c.fillStyle=paint(['#c6ffff','#5ccef2','#228ab3','#c3fbff','#0b4156','#19c3fd','#c9ffff','#317692'],0,58);
@@ -5806,7 +5897,7 @@ function challengeEnd(f,t){
   }
   endGlass(t-beat.grid);
   if(t<beat.bar)return;
-  const y=h*.352,mid=h*.614;
+  const y=h*.214,mid=h*.446;
   const w=ease((t-beat.bar)/310)*533;
   c.fillStyle='#06b8b5da';c.fillRect(14,y-h*.087,w,h*.174);
   c.fillStyle='#91ffff';c.fillRect(13,y-h*.089,w,2);c.fillRect(13,y+h*.083,w,2);
@@ -5817,24 +5908,24 @@ function challengeEnd(f,t){
   c.fillStyle='white';c.fillText(str,285,y,487);
   if(t<beat.total)return;
   const u=t-beat.total;
-  c.fillStyle='#020c15ec';c.fillRect(14,h*.463,533,h*.279);
+  c.fillStyle='#020c15ec';c.fillRect(14,h*.314,533,h*.244);
   const steel=c.createLinearGradient(0,0,950,h);
   steel.addColorStop(0,'#1e343e');steel.addColorStop(.82,'#344650e6');steel.addColorStop(1,'#192732ef');
-  c.fillStyle=steel;c.fillRect(555,h*.26,431,h*.482);
-  c.fillStyle='#81efffa8';c.fillRect(14,h*.742,972,2);
+  c.fillStyle=steel;c.fillRect(14,h*.564,533,h*.316);
+  c.fillStyle='#81efffa8';c.fillRect(14,h*.88,533,2);
   c.fillStyle='#71fefa';c.font='900 '+h*.163+'px Arial,"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif';
   c.fillText(f.name+' '+String(f.sets).padStart(2,'0'),283,mid,474);
   c.textAlign='left';c.fillStyle='#e1fbff';c.font='bold '+h*.104+'px Arial,sans-serif';
-  c.fillText('TOTAL',578,y,178);
-  const number=fmt(f.net),base=h*.704;
+  c.fillText('TOTAL',39,h*.723,134);
+  const number=fmt(f.net),base=h*.834;
   c.textAlign='right';c.textBaseline='alphabetic';
-  const ink=c.createLinearGradient(0,h*.45,0,h*.72);
+  const ink=c.createLinearGradient(0,h*.583,0,h*.855);
   ['#adfbff','#2a7ff8','#324bde','#60ecff'].forEach((color,i)=>ink.addColorStop(i/3,color));
   c.fillStyle=ink;c.lineWidth=5;c.strokeStyle='#001637';c.lineJoin='round';
-  c.font='1000 '+h*.313+'px Arial,sans-serif';
-  c.strokeText(number,889,base,302);c.fillText(number,889,base,302);
+  c.font='1000 '+h*.285+'px Arial,sans-serif';
+  c.strokeText(number,455,base,266);c.fillText(number,455,base,266);
   c.font='900 '+h*.14+'px "Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif';
-  c.fillText('枚',957,base,58);
+  c.fillText('枚',523,base,58);
   if(u<580){
     const progress=ease(u/580),x=200+762*progress;
     c.globalAlpha=1-progress;
@@ -5930,12 +6021,13 @@ function ignite(f,t){
     forge(t);const v=ease((t-240)/570);
     c.save();c.globalAlpha=v;c.translate(480,mid);c.scale(1.58-v*.36,1.58-v*.36);
     c.translate(-720,-mid);art('strike','',v);c.restore();
+    haraPanel('cockpit',424,'#ff7921',{right:true,alpha:v,scale:1.46-.25*ease((t-255)/1830)});
     slashV(t-156,-1,1.35);
     aura(523,mid,120+48*Math.sin(t/170),62,'#ff700089');
     debris(t,'#ff9100');return;
   }
   if(t<2770){
-    back('#02040d');art('falcon','',.39);
+    back('#02040d');haraEyes(t-2270);
     const x=810-1.04*(t-2270);
     streak(x-125,0,x-294,h,43,'#609bff');
     aura(x-220,mid,151,124,'#9fdfff');star(x-220,mid,52);return;
@@ -5945,6 +6037,7 @@ function ignite(f,t){
     const zoom=1.74-.63*ease(u/750);
     c.save();c.translate(500,mid);c.scale(zoom,zoom);c.translate(-634,-mid);
     art('strike','',.89);c.restore();
+    haraPanel('fist',332,'#ffba13',{scale:1.17+.16*ease(u/640)});
     slashV(u+492,-1);slashV(u,1);
     debris(t,'#ffba30');if(u<390)aura(545,mid,240*(1-u/390),h*.45,'#ffe691');
     return;
@@ -5953,8 +6046,14 @@ function ignite(f,t){
     const u=t-4060,fade=1-limit(u/535);
     back('#080306');
     if(fade){art('strike','',fade);chips(u,1.3)}
+    c.save();c.globalAlpha=ease((u-240)/850);
+    haraImage('flare',500,1+.07*limit(u/2530));
+    c.restore();
     aura(500,h*1.2,650,h*.85,'#8f2108');
-    slashV(u+530,-1,1.61);slashV(u+530,1,1.61);
+    // The two cuts close around his face before the metallic V lands.
+    c.save();c.translate(500,0);c.scale(1.32-.32*ease((t-6430)/700),1);c.translate(-500,0);
+    slashV(u+530,-1,1.2);slashV(u+530,1,1.2);
+    c.restore();
     debris(t,'#ffad19');
     for(let i=0;i<102;i++){
       const p=(t/(1300+i%9*218)+i*.567)%1,x=500+(i%2?-1:1)*p*((i*67)%329);
@@ -6719,6 +6818,7 @@ function driveIntro(t){
     back('#020106');
     if(t<195)return;
     const p=ease((t-195)/510),r=limit((t-420)/260);
+    c.save();c.globalAlpha=p;haraEyes(t-195);c.restore();
     for(let i=0;i<96;i++){
       const a=i*2.382,b=(35+i%31*16)*p;
       const x=500+b*Math.cos(a),y=h*.5+b*Math.sin(a)*.38;
@@ -6932,6 +7032,9 @@ function driveBreak(t){
     art('strike','',c.globalAlpha*.89);back('#6b170245');fireSheet(t,true);
     c.restore();
   }
+  c.save();c.globalAlpha=ease((k-.17)/.26);
+  haraImage('fist',334,1.02+.37*k*k);
+  c.restore();
   // Flying facets retain the colours of the frozen display.
   for(let i=0;i<109;i++){
     const a=i*2.4,r=(50+i%13*24)+k*(185+i%11*81),s=(6+i%9*4)*(1.5-k*.82);
@@ -7143,6 +7246,7 @@ function leverCue(t){
   const blue=u>=1060&&u<1510;
   if(blue){
     back('#050725');art('falcon','',.81);warp(t,'#285efe');
+    haraEyes(u-1060);
     chips(t);aura(230,mid,240,190,'#6fc7ff');
   }else{
     back('#6c1000');plasma(t,true);
@@ -7156,9 +7260,12 @@ function leverCue(t){
     streak(-5,mid,1002,mid,41*a,'#ddfeff');
     aura(500,mid,1010,560*Math.sin(u/298),'#e1ffff');
   }
+  if(u>=1510)haraPanel('cockpit',327,'#ffc53b',{
+    flip:true,scale:1.24+.28*(1-ease((u-1510)/620))
+  });
   if(u>1770){
     const q=ease((u-1770)/350),p=1-ease((u-2140)/345);
-    c.save();c.translate(500,mid);c.scale(q+1.51*p,q+1.51*p);
+    c.save();c.translate(660,mid);c.scale((q+1.51*p)*.74,(q+1.51*p)*.89);
     title('この一撃に',-93,-h*.244,h*.322,gold,687,-.035);
     title('全てを賭けろ！',49,h*.078,h*.327,gold,770,-.081);
     c.restore();
@@ -7176,6 +7283,11 @@ function branchBreak(t){
   back('#030207');
   if(t<100)return;
   const mid=h*.5,p=limit((t-110)/672),r=46+750*p**3;
+  c.save();c.globalAlpha=ease((t-145)/235);
+  haraImage('fist',280,1.03+.12*p*p);
+  c.restore();
+  // The fracture radiates from the fist, leaving Hara's face in view.
+  c.save();c.translate(221,0);
   for(let i=0;i<71;i++){
     const a=i*2.4,w=5+i%11*2.5;
     const v=p*(.5+i%9/8);
@@ -7192,6 +7304,7 @@ function branchBreak(t){
       streak(500+r*.32*Math.cos(a),mid+r*.2*Math.sin(a),500+r*Math.cos(a),mid+r*.6*Math.sin(a),i%6+2,'#d7d8ff');
     }
   }
+  c.restore();
 }
 function branchFrame(f,t){
   if(t<2190){opening({left:3,upper:true},t);return}
@@ -7210,6 +7323,7 @@ function branchFrame(f,t){
   if(t<10260){branchCounter(t);return}
   if(t<11270){
     driveFire(t);art('strike','',.74);branchWings(t);
+    haraPanel('flare',439,'#ffc144',{scale:1.04+.29*ease((t-10340)/810)});
     aura(500,h*.5,771,327*(1-ease((t-10400)/690)),'#fffddd');return;
   }
   if(t<15770){forkCall(t);return}
@@ -7335,6 +7449,11 @@ function branchFrame(f,t){
     // Refresh the payout on that same frame if the last stop comes later.
     if(still&&f.promote&&f.game===1)f.redraw=()=>{
       if(current===f&&f.lampIndex==='prism')draw(f,Promote.frameTime(f,lapse,true));
+    };
+    // Standby spans two spins on the same clock. A frozen frame still
+    // needs to switch portraits when the remaining game count changes.
+    if(still&&f.k==='standby')f.redraw=()=>{
+      if(current===f)draw(f,challengeStill(f,0));
     };
     function render(now){
       if(current!==f)return;
@@ -8326,7 +8445,10 @@ const Harakiri=(()=>{
   function waitScreen(left){
     // Keep one canvas and its animation clock running across both full spins.
     if(cinema.shot?.k!=='standby')cinema.run(readyShot(left));
-    else cinema.shot.left=left;
+    else if(cinema.shot.left!==left){
+      cinema.shot.left=left;
+      cinema.shot.redraw?.();
+    }
   }
   function track(left,total,pressed=0){
     const rail=$('route'),done=3*(total-left)+pressed;
