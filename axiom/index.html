@@ -5031,7 +5031,7 @@ function reveal(old,m){
   }
   data.shot=project(old,m);
   if(data.shot?.harakiri==='win')Object.assign(data.shot,darkLead);
-  if(data[3]==='get')data.shot={k:'get',battle:m.state===5||m.state===6,art:({3:'dragon',4:'pilot',5:'falcon',6:'strike'})[m.state]};
+  if(data[3]==='get')data.shot=RushStage.active(m)?{k:'get',battle:true}:{k:'get',art:'dragon'};
   // On the last game retain the payout before the next phase. No extra spin.
   if([5,6].includes(old.q)&&hasGet(m)&&
      (data.shot?.k==='standby'||data.shot?.k==='over'||m.stock>old.stock)){
@@ -5409,7 +5409,8 @@ const cinema=(()=>{
   }
   function fifteen(t){
     const s=Math.min(1300,t),z=1+.62*Math.pow(1-limit((s-86)/250),3);
-    back('#14031f');art('strike','',.33);warp(s,'#8d002f');
+    // Keep the reward free of character art, including on the last spin.
+    back('#14031f');warp(s,'#8d002f');
     if(s<174){
       const x=500+(RushStage.lastStop-1)*(innerWidth<=600?276:242);
       streak(x-120,0,x+85,h,28,'#ff0830');streak(x+120,0,x-85,h,28,'#ef1541');
