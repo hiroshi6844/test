@@ -4442,7 +4442,8 @@ class MusicTrack{
     if(this.mode!=='play')this.start('play');
   }
 }
-const RushMusic=new MusicTrack('rush',.006,buffer=>{
+// Apply the 1.5 dB lift to this track only, including saved slider levels.
+const RushMusic=new MusicTrack('rush',.006*10**(1.5/20),buffer=>{
   // Preserve the original RUSH recording and its equal-power overlap.
   const n=Math.round(.85*buffer.sampleRate);
   for(let channel=0;channel<buffer.numberOfChannels;channel++){
