@@ -3853,7 +3853,7 @@ $('bet').onclick=()=>{
 let pending,before;
 function beginSpin(auto){
   const revive=NormalScreen.rebirth;
-  clearScene(machine.state===api.WAIT);before=frame(machine);
+  clearScene(machine.state===api.WAIT,true);before=frame(machine);
   pending=machine.snapshot();
   // Histories only change at the third stop. The next draw always commits, even on auto pause.
   pending.step(true);
@@ -3883,7 +3883,8 @@ function play(action){
   const speed=speedFactor,animated=action==='auto'||action==='1';
   const end=+action?machine.s.g+(+action):Infinity;
   const goal=machine.s[action]+1,begin=machine.s.g;
-  clearScene(machine.state===api.WAIT);task=action;
+  if(!animated||!speed())clearScene(machine.state===api.WAIT);
+  task=action;
   function tick(){
     if(!task)return;
     // Fast-forward uneventful cruising, retaining every draw and the important reveals.
@@ -4794,8 +4795,11 @@ function hideBurst(){
 }
 // BET and lever clear only presentation state. Confirmed sounds, including
 // delayed payouts, run on the audio clock until completion or explicit cancel.
-function clearScene(keepStandby=false){
-  Promote.stopAudio();Rejoin.stopAudio();DriveSound.stop();
+function clearScene(keepStandby=false,lever=false){
+  // Let the second promotion lever crossfade the old three-V source
+  // with the new audio once the draw has determined the guide.
+  if(!lever||!Promote.joining())Promote.stopAudio();
+  Rejoin.stopAudio();DriveSound.stop();
   RBScreen.hide();RushStage.clear();NormalScreen.clear();lightReset();reels.forEach(r=>r.classList.remove('locked'));
   if(!keepStandby||cinema.shot?.k!=='standby')hideBurst();
   $('telemetry').hidden=true;$('guideOrder').hidden=true;
@@ -8268,9 +8272,10 @@ const Promote=(()=>{
   // Keep the next lever marker outside the machine. A reset replaces the
   // machine, a batch or a skipped game changes g, both invalidate the marker.
   const second=new WeakMap(),battle=new WeakMap();
+  const joining=()=>keep()&&cinema.shot.game===1&&second.get(machine)===machine.s.g&&!!rate();
   // Measured stereo programme levels vary sharply across the original take.
   // dB trims follow source time, so a manual cut and the continuous demo
-  // use the very same mix, including when a missed payout skips a section.
+  // use the very same mix independently of the actual payout.
   const mix=[
     [0,-8.2],[4700,-8.2],                  // white burst and three V lights
     [5040,-9],[5450,-9],[5920,-6.3],      // red seven, then the stops
@@ -8295,39 +8300,81 @@ const Promote=(()=>{
       previous=point;
     }
   }
-  let buffer,loading,node,gain,start,whole=false,bed;
-  // The take contains the recorded player's stops and payout. In interactive
-  // play cover those intervals with an equal-power crossfade to the steady
-  // prism ambience of the same take. Leave the main source and mix running.
-  // Only actual inputs play rBrake and only a paid spin plays rGet.
-  function interactive(game,order){
-    if(!bed||bed.game===game)return;
-    const {track,level,offset,end,inserts}=bed;
-    bed.game=game;
-    const now=audio.currentTime;
-    const clock=ms=>start+(ms-offset)/1000;
-    function cover(a,b){
-      const lo=Math.max(now,clock(a)),hi=Math.min(end,clock(b));
-      if(hi-lo<.008)return;
-      const room=audio.createBufferSource(),amp=audio.createGain();
-      const fade=Math.min(.065,(hi-lo)/3);
-      room.buffer=buffer;
-      // Finish before the recorded red-seven call at 5.02s.
-      room.connect(amp).connect(level);
-      const through=track.gain,fill=amp.gain;
-      for(const [at,dry,wet] of [[lo,1,0],[lo+fade*.5,.707,.707],[lo+fade,0,1],
-          [hi-fade,0,1],[hi-fade*.5,.707,.707],[hi,1,0]]){
-        through.linearRampToValueAtTime(dry,at);
-        fill.linearRampToValueAtTime(wet,at);
+  let buffer,prism,transient,unguided,loading,node,start,whole=false,bed,tail;
+  // The nine recorded button hits share the same mono transient. Times
+  // measured in the uploaded take by cross-correlation in the 90–1250 Hz band.
+  // The final pair have the least background. Average them and low-pass in
+  // both directions to avoid shifting the phase of the cancellation signal.
+  const hits=[[1.06429,1.85363,2.96304],[6.26967,6.69642,7.22967],[16.33905,16.595,16.87233]];
+  const pre=.022;
+  function button(b){
+    const hz=b.sampleRate,n=Math.round(.15*hz),pulse=audio.createBuffer(1,n,hz);
+    const y=pulse.getChannelData(0),a=1-Math.exp(-2*Math.PI*1350/hz);
+    for(const t of hits[2].slice(1)){
+      const at=Math.round((t-pre)*hz);
+      for(let ch=0;ch<b.numberOfChannels;ch++){
+        const x=b.getChannelData(ch);
+        for(let i=0;i<n;i++)y[i]+=(x[at+i]||0)/2/b.numberOfChannels;
       }
-      inserts.add(room);
-      room.onended=()=>{inserts.delete(room);room.disconnect();amp.disconnect()};
-      room.start(lo,4.91-(hi-lo),hi-lo);
     }
-    if(game===2){
-      if(!order)cover(5020,5700);
-      cover(6180,8210);
-    }else if(game===3)cover(16270,audioEnd);
+    for(let i=1;i<n;i++)y[i]=y[i-1]+a*(y[i]-y[i-1]);
+    for(let i=n-2;i>=0;i--)y[i]=y[i+1]+a*(y[i]-y[i+1]);
+    for(let i=0;i<n;i++)y[i]*=-Math.min(1,i/(.012*hz),(n-1-i)/(.042*hz));
+    return pulse;
+  }
+  // Let the held prism tone ring out if the player waits. The recording
+  // drops at 4.96 s, just before the navigation call at 5.02 s. Overlap
+  // one phase-matched sustain, with no loop, pitch shift or second attack.
+  function sustain(b){
+    const hz=b.sampleRate,n=Math.round(5.82*hz);
+    const out=audio.createBuffer(b.numberOfChannels,n,hz);
+    const lo=Math.round(4.83*hz),hi=Math.round(4.94*hz),lag=Math.round(.999375*hz);
+    for(let ch=0;ch<b.numberOfChannels;ch++){
+      const x=b.getChannelData(ch),y=out.getChannelData(ch);
+      y.set(x.subarray(0,lo));
+      for(let i=lo;i<hi;i++){
+        const k=.5-.5*Math.cos(Math.PI*(i-lo)/(hi-lo));
+        y[i]=x[i]*(1-k)+x[i-lag]*k;
+      }
+      y.set(x.subarray(hi-lag,n-lag),hi);
+      // In the uninterrupted demo soften only the short level dip at
+      // the join. Keep both the attack and its absolute timing intact.
+      for(let i=hi;i<Math.round(5.09*hz);i++){
+        const t=i/hz,k=Math.max(0,Math.min(1,(t-4.94)/.038,(5.09-t)/.071));
+        x[i]+=y[i]*.48*k;
+      }
+    }
+    return out;
+  }
+  // The cue shared with the later gold navigation is in the centre. Use
+  // the simultaneous side signal for a spin without a guide. Feed it to
+  // both channels in phase so even a mono phone has sound after a long wait.
+  const navLength=.68;
+  function withoutNav(b){
+    const hz=b.sampleRate,at=Math.round(origin(2)*hz/1000);
+    const out=audio.createBuffer(1,Math.round(navLength*hz),hz);
+    const l=b.getChannelData(0),r=b.getChannelData(1),y=out.getChannelData(0);
+    for(let i=0;i<y.length;i++){
+      const k=Math.min(1,(y.length-1-i)/(.20*hz));
+      y[i]=(l[at+i]-r[at+i])*1.18*k;
+    }
+    return out;
+  }
+  // Remove only the common pulse from the centre channel. Keep the
+  // moving stereo V sweep continuously audible, including on takeover.
+  function interactive(game){
+    if(!bed||bed.game===game)return;
+    const {level,offset,end,inserts}=bed;
+    bed.game=game;
+    for(const time of hits[game-1]){
+      const at=start+time-pre-offset/1000;
+      if(at<audio.currentTime||at+transient.duration>end)continue;
+      const correction=audio.createBufferSource();
+      correction.buffer=transient;
+      correction.connect(level);inserts.add(correction);
+      correction.onended=()=>{inserts.delete(correction);correction.disconnect()};
+      correction.start(at);
+    }
   }
   const audible=()=>audio&&!muted&&+$('volume').value&&$('rushEffects').checked&&
     !document.hidden&&!$('play').hidden&&!$('soundDesk').open&&rate();
@@ -8336,7 +8383,7 @@ const Promote=(()=>{
     if(!loading){
       const raw=atob($('promoteData').textContent);
       loading=audio.decodeAudioData(Uint8Array.from(raw,s=>s.charCodeAt(0)).buffer)
-        .then(b=>{buffer=b;$('promoteError').hidden=true})
+        .then(b=>{transient=button(b);prism=sustain(b);buffer=b;$('promoteError').hidden=true})
         .catch(()=>{$('promoteError').hidden=false}).finally(()=>{loading=null});
     }
     return loading;
@@ -8345,40 +8392,59 @@ const Promote=(()=>{
     node=null;whole=false;bed=null;
     if(!inChallenge()&&!DriveSound.ducked&&!Rejoin.ducked&&CabinetSound.blackoutEnd()===null)RushMusic.gate(1,.29);
   }
-  function stopAudio(){
+  function stopAudio(overlap=0){
+    // A reset or mute can follow a lever during the short overlap.
+    if(tail){tail.disconnect();tail=null}
     if(!node)return;
-    const t=audio.currentTime;
-    gain.cancelScheduledValues(t);
-    gain.setValueAtTime(gain.value,t);
-    gain.linearRampToValueAtTime(0,t+.016);
-    for(const insert of bed.inserts)insert.stop(t+.018);
-    node.stop(t+.018);restore();
+    const t=audio.currentTime,fade=overlap||.016;
+    if(overlap)tail=bed.exit;
+    // A separate fader leaves the current envelope intact, even while the
+    // prism tail is already falling or the player skips on the very first frame.
+    bed.exit.gain.setValueAtTime(1,t);
+    bed.exit.gain.linearRampToValueAtTime(0,t+fade);
+    for(const insert of bed.inserts)insert.stop(t+fade+.002);
+    node.stop(t+fade+.002);restore();
   }
-  function play(from,to,full=false){
+  function play(from,to,full=false,quiet=false){
     if(!buffer||!audible()||CabinetSound.blackoutEnd()!==null)return false;
-    whole=full;
-    const src=audio.createBufferSource(),level=audio.createGain();
-    node=src;src.buffer=buffer;gain=level.gain;start=audio.currentTime;
-    const seconds=(to-from)/1000/rate(),end=start+seconds;
-    const mixGain=audio.createGain();
-    balance(mixGain.gain,from,start,seconds);
-    const fade=Math.min(seconds*.35,to>=returnEnd?.30:.014);
-    const volume=.58/Math.sqrt(rate());
+    const first=!full&&from===0,held=first&&rate()===1;
+    const src=audio.createBufferSource(),level=audio.createGain(),exit=audio.createGain();
+    whole=full;node=src;src.buffer=first?prism:buffer;start=audio.currentTime;
+    const seconds=held?prism.duration:(to-from)/1000/rate(),end=start+seconds;
+    const mixGain=audio.createGain(),gain=level.gain;
+    balance(mixGain.gain,from,start,held?marks[5]/1000:seconds);
+    const fade=Math.min(seconds*.35,held ? .67 : to>=returnEnd ? .30 : .025);
+    const volume=.58/Math.sqrt(rate()),inserts=new Set();
     gain.setValueAtTime(0,start);
-    gain.linearRampToValueAtTime(volume,start+.006);
+    if(quiet){
+      unguided??=withoutNav(buffer);
+      const side=audio.createBufferSource();
+      side.buffer=unguided;
+      side.connect(level);
+      // Fade the middle channel back up as the nav sound dies away.
+      const dry=audio.createGain();
+      dry.gain.setValueAtTime(0,start);
+      dry.gain.setValueAtTime(0,start+navLength-.20);
+      dry.gain.linearRampToValueAtTime(1,start+navLength);
+      src.connect(dry).connect(level);
+      inserts.add(side);
+      side.onended=()=>{inserts.delete(side);side.disconnect()};
+      side.start(start);
+    }else src.connect(level);
+    gain.linearRampToValueAtTime(volume,start+(from===0 ? .006 : .023));
     gain.setValueAtTime(volume,end-fade);
     gain.linearRampToValueAtTime(0,end);
-    const track=audio.createGain();
-    src.connect(track).connect(level).connect(mixGain).connect(CabinetSound.bus());
-    bed={track,level,offset:from,end,inserts:new Set()};
+    level.connect(mixGain).connect(exit).connect(CabinetSound.bus());
+    bed={level,exit,offset:from,end,inserts};
     RushMusic.gate(0);
-    if(to>=returnEnd){
+    if(held||to>=returnEnd){
       // A demo can start before the looping track has decoded.
       const handoff=()=>{if(node===src)RushMusic.crossfade(end,fade)};
       queueMicrotask(()=>Promise.resolve(RushMusic.pending).then(handoff,()=>{}));
     }
     src.onended=()=>{
-      src.disconnect();track.disconnect();level.disconnect();mixGain.disconnect();
+      src.disconnect();level.disconnect();mixGain.disconnect();exit.disconnect();
+      if(tail===exit)tail=null;
       if(node===src)restore();
     };
     src.start(start,from/1000,seconds);
@@ -8386,13 +8452,14 @@ const Promote=(()=>{
   }
   function sound(f){
     if(whole)return;
-    stopAudio();
+    const next=f.game===2;
+    stopAudio(next ? .105/rate() : 0);
     if(!audible())return;
-    if(f.game===1){
-      play(0,marks[5]-12);
+    if(!next){
+      if(play(0,marks[5]))interactive(1);
       if(f.order)cue('rNav');
-    }else if(play(origin(2),returnEnd)){
-      interactive(2,f.order);
+    }else if(play(origin(2),returnEnd,false,!f.order)){
+      interactive(2);
     }else if(f.order)cue('rNav');
   }
   function unmute(){
@@ -8575,8 +8642,10 @@ const Promote=(()=>{
       if(!current())return;
       clearTimeout(timer);
       if(manual&&whole){
-        if(lever)stopAudio();
-        else if(f.game>=2)interactive(f.game,f.order);
+        // Transfer the first lever's source to sound() for a single fade.
+        if(idx===4)whole=false;
+        else if(lever)stopAudio();
+        else interactive(f.game);
       }
       demo.pull=demo.brake=null;
       if(idx===8){
@@ -8636,7 +8705,7 @@ const Promote=(()=>{
     const ready=load();
     if(ready)ready.then(launch);else launch();
   }
-  return {eligible,active,afterDark,finishWin,delay,keep,duration,spin,brake,result,skip,preview,victory,unmute,
+  return {eligible,active,afterDark,finishWin,delay,keep,joining,duration,spin,brake,result,skip,preview,victory,unmute,
     load,stopAudio,elapsed,moving,frameTime,lights,sync,marks,prismAt,
     get source(){return node},get whole(){return whole},get ducked(){return !!node}};
 })();
