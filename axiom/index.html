@@ -1126,11 +1126,11 @@ canvas#dcCurve{height:150px;margin-top:3px}
 @media(prefers-reduced-motion:no-preference){
  #cabinet:is([data-promote=title],[data-promote=tunnel],[data-arrival=gold]) .visor:before,#cabinet:is([data-promote=title],[data-promote=tunnel],[data-arrival=gold]) .visor:after,#cabinet:is([data-promote=title],[data-promote=tunnel],[data-arrival=gold]) .arm:after,#cabinet:is([data-promote=title],[data-promote=tunnel],[data-arrival=gold]) .blade:after{animation:driveSpectrum 1.95s linear infinite}
 }
-/* Only the settled second spin has a translucent backlight. */
+/* The same light passes through all three reels on the movie clock. */
 canvas#promoteGlass{position:absolute;inset:0;width:100%;height:100%;margin:0;pointer-events:none}
 #cabinet:is([data-promote=impact],[data-promote=title],[data-promote=tunnel]) .tubes{position:relative;background:#02031077;border-color:#210b0691;box-shadow:none}
-#cabinet:is([data-promote=impact],[data-promote=title],[data-promote=tunnel]) .reel:not(.rolling){opacity:.51}
-#cabinet[data-promote=tunnel] .reel:not(.rolling){opacity:.68}
+#cabinet:is([data-promote=impact],[data-promote=title],[data-promote=tunnel]) .reel{opacity:.51}
+#cabinet[data-promote=tunnel] .reel{opacity:.68}
 #cabinet:is([data-promote=flight],[data-promote=prism]) .tubes{box-shadow:0 0 0 .24cqw #00996a,0 0 1.3cqw #00ffae}
 #cabinet:is([data-promote=flight],[data-promote=prism],[data-promote=impact]){--light:#ffea51;--dim:#b85d01}
 #cabinet[data-promote=gold] .reticle[data-rank="1"] svg{filter:drop-shadow(0 0 .7cqw #ff2437) drop-shadow(0 0 .3cqw #fff)}
@@ -3514,9 +3514,10 @@ const ReelController={
       const regular=m.event.startsWith('+')?this.gold:this.positions(m.role,m.s.g);
       return this.miss.map((v,i)=>m.guide.hits[0]===i&&m.guide.order[0]===i?regular[i]:v);
     }
-    if(m===pending&&cinema.shot?.k==='promote'&&!m.event.startsWith('+')){
-      if(cinema.shot.game===1&&m.role===0)return [20,15,10];
-      if(cinema.shot.game===2&&m.role===2)return [5,13,2];
+    const shot=m===pending&&Promote.active(m);
+    if(shot&&!m.event.startsWith('+')){
+      if(shot.game===1&&m.role===0)return [20,15,10];
+      if(shot.game===2&&m.role===2)return [5,13,2];
     }
     if(m.event.startsWith('DRIVE +')||m.event.startsWith('+'))return this.gold;
     if(m.event===api.names[4])return this.red;
@@ -4485,7 +4486,7 @@ function syncMusic(){
   // Only the actual button triggers silence. The pending draw can already
   // contain a future blackout position while the player is still spinning.
   if(judging&&(demo.active?demo.key==='nova':machine.set+1===machine.p.upperSet))Promote.load();
-  const dark=judging&&cinema.shot?.harakiri==='black';
+  const dark=judging&&(cinema.shot?.harakiri==='black'||cinema.shot?.pendingWin);
   // Settlement can arrive while the blackout is still audible.
   RushMusic.gate(judging||Promote.ducked||Rejoin.ducked||DriveSound.ducked||CabinetSound.blackoutEnd()!==null?0:1);
   RushMusic.sync(session,running,.19);
@@ -4867,15 +4868,16 @@ function openResult(data){
   sceneTimer=setTimeout(hideBurst,Math.max(450,(chord==='nova'?2400:1650)/(task?speedFactor():1)));
 }
 function reveal(old,m){
-  const promotion=cinema.shot?.k==='promote'&&cinema.shot.n<3?cinema.shot:null;
+  const promotion=Promote.active(m);
   const returning=cinema.shot?.k==='rejoin'&&cinema.shot.n<3?cinema.shot:null;
   const darkLead=Harakiri.darkLead();
   RushStage.settle();panelResult(old,m);
   if(old?.q===api.WAIT&&m.state===api.WAIT&&speedFactor()){
     Harakiri.waitScreen(m.left);return;
   }
-  // Keep the first lever's V flight alive even if all three reels stop early.
-  if(promotion?.game===1&&m.state===6&&speedFactor()){
+  if(old?.q===7&&Promote.eligible(m)&&Promote.finishWin())return;
+  // Neither early nor late settlement starts a new shot or moves its clock.
+  if(promotion&&m.state===6&&speedFactor()){
     Promote.result(promotion,m,old);return;
   }
   // Carry the opening rainbow across the final brake without restarting it.
@@ -4883,7 +4885,6 @@ function reveal(old,m){
   hideBurst();
   if(RBScreen.finish(m)||DriveScene.finish(m,offset))return;
   if(!speedFactor())return;
-  if(promotion&&m.state===6){Promote.result(promotion,m,old);return}
   if(returning&&m.state===5){Rejoin.result(returning,m,old);return}
   if(old&&old.q!==m.state&&(m.state===8||m.state===0&&old.set)){cue('lose');return}
   if(old?.q<=1&&m.state!==5&&NormalScreen.finish(old,m))return;
@@ -6094,11 +6095,11 @@ function promoteFrame(f,t){
       panel(x,b,188,45,['#b4fff1','#21c4ca','#006f78','#063445','#071739','#020b21','#117492','#96faff']);
       caption(side?fmt(f.earned)+' 枚':'SET '+String(f.set).padStart(2,'0'),side?917:85,b+23,29,'#ffe281',148);
     }
-  }else if(f.n!==3||t<10200)solarV(f,t);
+  }else if(t<10200)solarV(t);
   else if(t<13600)solarTitle(t);
   else solarDive(t-13600);
-  if(f.game===2&&f.n===3)lowerPromotion(t);
-  if(f.n===3&&(f.extra||f.over)&&t<(f.settledAt??Promote.marks[f.idx])+2100){
+  if(f.game===2&&t>=Promote.marks[8])lowerPromotion(t);
+  if(f.n===3&&(f.extra||f.over)&&t<f.settledAt+2100){
     title(f.extra||fmt(Math.floor(f.earned/1000)*1000)+' OVER',500,h*.84,53,gold,433,-.03);
   }
   c.restore();
@@ -6276,9 +6277,7 @@ function solarMotion(t){
     y:.49+.28*approach-.58*pull+.49*slam
   };
 }
-function solarV(f,t){
-  // Do not enter the final retreat until the actual third stop.
-  t=f.n===3?t:Math.min(t,[6280,6740,7220][f.n]-1);
+function solarV(t){
   const mid=h*.5;
   if(t<5270){prismFlight(t-Promote.prismAt);return}
   if(t<5660){
@@ -6296,7 +6295,7 @@ function solarV(f,t){
   plateV(c,x,h*move.y,z,move.angle,t);
   const kick=1-ease(Math.abs(t-6850)/285);
   if(kick)streak(-21,-130,940,h*1.2,201*kick,'#fff875');
-  if(f.n===3){
+  if(t>=Promote.marks[8]){
     const beat=1-ease(Math.abs(t-8270)/293);
     flare(500,mid,2.87*beat);
     if(t>9900){
@@ -6398,7 +6397,7 @@ function solarDive(u){
   }
 }
 
-// A second glass behind the stationary reel windows continues the gold V
+// A second glass behind the reel windows continues the gold V
 // down the cabinet without changing the brightness of any rotating strip.
 const underGlass=$('promoteGlass'),under=underGlass.getContext('2d');
 function lowerPromotion(t){
@@ -6909,7 +6908,7 @@ function driveDisplay(f,t){
     h=width?Math.round(1000*canvas.clientHeight/width):345;
     // Keep the title's narrow bevels sharp on high-density displays. Other
     // shots retain their original resolution and fixed 1000-unit coordinates.
-    const pixels=f.game===2&&f.promote&&f.n===3?
+    const pixels=f.game===2&&f.promote?
       Math.min(2000,Math.max(1000,Math.ceil(width*devicePixelRatio))):1000;
     const rows=Math.round(h*pixels/1000);
     if(canvas.width!==pixels||canvas.height!==rows){
@@ -7415,7 +7414,7 @@ const RushStage=(()=>{
     const notice=!order&&(next.role>=3||next.role===1&&(next.s.g+m.set)%3===2);
     const lastG=m.left===1;
     const icon=iconOverride||(!promotion&&(next.s.g+Math.floor(next.s.g/3)+m.set)%2?'wingGold':'seven');
-    run={from:m.s.g,start:performance.now(),notice,lastG,order,hits:[]};
+    run={from:m.s.g,start:performance.now(),notice,lastG,order,hits:[],solar:iconOverride==='wingGold'};
     lastStop=1;
     style=(style+1+(next.s.g%3))%4;
     sync(m);
@@ -7451,7 +7450,9 @@ const RushStage=(()=>{
   }
   function settle(){
     if(!run)return;
-    endArrival();
+    // A late red-seven stop only settles the spin. The arrival sweep
+    // has its own clock until the next lever starts the gold navigation.
+    if(run.solar)endArrival();
     run=null;row.replaceChildren();nav.classList.remove('targeting');delete deck.dataset.volley;
   }
   function delay(pos){
@@ -7565,7 +7566,7 @@ const RushStage=(()=>{
     const w=1140*zoom;c.drawImage(img,(1000-w)*.5+dx,(380-w/3)*.5,w,w/3);c.restore();
   }
   function arrivalPass(now){
-    const quiet=still(),flight=run&&run.order;
+    const quiet=still(),flight=run?.solar&&run.order;
     const ms=quiet?0:(now-(flight?run.start:arrival))*rate();
     c.drawImage(sky,-153-(ms*.065)%194,-42);
     c.save();
@@ -7623,7 +7624,7 @@ const RushStage=(()=>{
   }
   function paint(now){
     if(arrival!==null){
-      if(run||(now-arrival)*rate()<2200||still()){arrivalPass(now);return}
+      if(run?.solar||(now-arrival)*rate()<2200||still()){arrivalPass(now);return}
       endArrival();
     }
     const quiet=still(),t=quiet?0:now-t0;
@@ -7883,12 +7884,16 @@ const Harakiri=(()=>{
       return;
     }
     const position=3*(total-left)+n;
-    if(n&&cinema.shot?.harakiri==='black')return;
+    if(n&&(cinema.shot?.harakiri==='black'||cinema.shot?.pendingWin))return;
     if(n&&target===position){
       track(left,total,n-1);
       cinema.run({k:'count',harakiri:'black',n,left,position});
       syncMusic();cue('hDark');
       cinema.shot.audioEnd=CabinetSound.blackoutEnd();
+      if(demo.active?demo.key==='nova':pending&&Promote.eligible(pending)){
+        const set=demo.active?4:pending.set;
+        Promote.afterDark(cinema.shot,demo.active?2:lampCount(machine),set);
+      }
       return;
     }
     if(n===3){cue('hBrake');return}
@@ -7922,6 +7927,7 @@ const Harakiri=(()=>{
   function delay(pos){
     const f=cinema.shot;
     if(!f||pos>=3)return 0;
+    if(f.pendingWin)return 360;
     if(f.k==='standby')return waits[pos+1];
     if(f.k==='count')return f.harakiri==='black'?(pos===f.n?waits[7]:360):pos===2?460:waits[pos+5];
     return 0;
@@ -7982,6 +7988,7 @@ const Harakiri=(()=>{
           if(open.length){next();return}
           demo.brake=null;nav.hidden=true;
           if(waiting&&left>1){waitScreen(left-1);arm(true,left-1);return}
+          if(Promote.finishWin())return;
           const lead=darkLead();finishFilm();
           if(waiting){
             release(titleShot(total));track(total,total);hint('レバーで挑戦　・　自動でも進みます');arm(false,total);
@@ -8005,7 +8012,7 @@ const Harakiri=(()=>{
   }
   return {spin,stop,delay,retry,lights,preview,duration,playFilm,holdTitle,onScreen,titleCue,titleShot,
     readyShot,readyCue,waitScreen,darkLead,track,skipToV,clear,rim,mix,restore,endVictory,unmute,impact,
-    miss,endCard,revealTotal,returnCut};
+    blackoutMS:waits[7],miss,endCard,revealTotal,returnCut};
 })();
 
 // The challenge has already settled. The only draw during the transfer is
@@ -8253,6 +8260,11 @@ const Promote=(()=>{
     const f=cinema.shot;
     return f?.k==='promote'?marks[f.idx+1]-marks[f.idx]:0;
   };
+  // Auto-stop marks describe the recorded player only. Camera and sound
+  // use a single running clock per lever even when the player does nothing.
+  const origin=game=>marks[game===1?1:game===2?5:10];
+  const live=new WeakMap();
+  const active=m=>live.get(m);
   // Keep the next lever marker outside the machine. A reset replaces the
   // machine, a batch or a skipped game changes g, both invalidate the marker.
   const second=new WeakMap(),battle=new WeakMap();
@@ -8283,7 +8295,40 @@ const Promote=(()=>{
       previous=point;
     }
   }
-  let buffer,loading,node,gain,start,whole=false;
+  let buffer,loading,node,gain,start,whole=false,bed;
+  // The take contains the recorded player's stops and payout. In interactive
+  // play cover those intervals with an equal-power crossfade to the steady
+  // prism ambience of the same take. Leave the main source and mix running.
+  // Only actual inputs play rBrake and only a paid spin plays rGet.
+  function interactive(game,order){
+    if(!bed||bed.game===game)return;
+    const {track,level,offset,end,inserts}=bed;
+    bed.game=game;
+    const now=audio.currentTime;
+    const clock=ms=>start+(ms-offset)/1000;
+    function cover(a,b){
+      const lo=Math.max(now,clock(a)),hi=Math.min(end,clock(b));
+      if(hi-lo<.008)return;
+      const room=audio.createBufferSource(),amp=audio.createGain();
+      const fade=Math.min(.065,(hi-lo)/3);
+      room.buffer=buffer;
+      // Finish before the recorded red-seven call at 5.02s.
+      room.connect(amp).connect(level);
+      const through=track.gain,fill=amp.gain;
+      for(const [at,dry,wet] of [[lo,1,0],[lo+fade*.5,.707,.707],[lo+fade,0,1],
+          [hi-fade,0,1],[hi-fade*.5,.707,.707],[hi,1,0]]){
+        through.linearRampToValueAtTime(dry,at);
+        fill.linearRampToValueAtTime(wet,at);
+      }
+      inserts.add(room);
+      room.onended=()=>{inserts.delete(room);room.disconnect();amp.disconnect()};
+      room.start(lo,4.91-(hi-lo),hi-lo);
+    }
+    if(game===2){
+      if(!order)cover(5020,5700);
+      cover(6180,8210);
+    }else if(game===3)cover(16270,audioEnd);
+  }
   const audible=()=>audio&&!muted&&+$('volume').value&&$('rushEffects').checked&&
     !document.hidden&&!$('play').hidden&&!$('soundDesk').open&&rate();
   function load(){
@@ -8297,7 +8342,7 @@ const Promote=(()=>{
     return loading;
   }
   function restore(){
-    node=null;whole=false;
+    node=null;whole=false;bed=null;
     if(!inChallenge()&&!DriveSound.ducked&&!Rejoin.ducked&&CabinetSound.blackoutEnd()===null)RushMusic.gate(1,.29);
   }
   function stopAudio(){
@@ -8306,6 +8351,7 @@ const Promote=(()=>{
     gain.cancelScheduledValues(t);
     gain.setValueAtTime(gain.value,t);
     gain.linearRampToValueAtTime(0,t+.016);
+    for(const insert of bed.inserts)insert.stop(t+.018);
     node.stop(t+.018);restore();
   }
   function play(from,to,full=false){
@@ -8322,7 +8368,9 @@ const Promote=(()=>{
     gain.linearRampToValueAtTime(volume,start+.006);
     gain.setValueAtTime(volume,end-fade);
     gain.linearRampToValueAtTime(0,end);
-    src.connect(level).connect(mixGain).connect(CabinetSound.bus());
+    const track=audio.createGain();
+    src.connect(track).connect(level).connect(mixGain).connect(CabinetSound.bus());
+    bed={track,level,offset:from,end,inserts:new Set()};
     RushMusic.gate(0);
     if(to>=returnEnd){
       // A demo can start before the looping track has decoded.
@@ -8330,7 +8378,7 @@ const Promote=(()=>{
       queueMicrotask(()=>Promise.resolve(RushMusic.pending).then(handoff,()=>{}));
     }
     src.onended=()=>{
-      src.disconnect();level.disconnect();mixGain.disconnect();
+      src.disconnect();track.disconnect();level.disconnect();mixGain.disconnect();
       if(node===src)restore();
     };
     src.start(start,from/1000,seconds);
@@ -8339,31 +8387,13 @@ const Promote=(()=>{
   function sound(f){
     if(whole)return;
     stopAudio();
-    const {idx,game,n,order,missed,get}=f;
     if(!audible())return;
-    if(game===1){
-      // One continuous clip. Physical stops still have their own feedback.
+    if(f.game===1){
       play(0,marks[5]-12);
-      if(order)cue('rNav');
-      return;
-    }
-    // The film carries both the nav cue and a 15-medal chime. Exclude
-    // the entire relevant passage when a different result was settled.
-    if(game===2&&n===3){
-      const cut=get?marks[8]:8130;
-      const suffix=()=>{if(cinema.shot===f)play(cut,returnEnd)};
-      if(!get||!buffer)cue('rBrake');
-      if(!buffer){if(get)CabinetSound.play('rGet',0,.192);return}
-      if(get)suffix();else stageDelay(suffix,cut-marks[8]);
-      return;
-    }
-    if(order&&!missed&&play(marks[idx],marks[idx+1]))return;
-    // A blank/missed spin must not play the recorded red-seven call.
-    if(!order&&!n&&buffer)stageDelay(()=>{
-      if(cinema.shot===f)play(5680,marks[6]);
-    },5680-marks[5]);
-    if(!n&&order)cue('rNav');
-    if(n)cue('rBrake');
+      if(f.order)cue('rNav');
+    }else if(play(origin(2),returnEnd)){
+      interactive(2,f.order);
+    }else if(f.order)cue('rNav');
   }
   function unmute(){
     if(demo.active&&demo.key==='promote'&&!$('soundDesk').open)showDemo('promote');
@@ -8379,13 +8409,35 @@ const Promote=(()=>{
         if(cinema.shot===f)CabinetSound.play('hWin',0,0,false,false,Harakiri.impact/1000);
       },Harakiri.impact+(f.lead||0));
     }
+    if(f.pendingWin)return;
+    ready(f);
+  }
+  function ready(f){
     if(demo.active)arm(f);
     else if(!task)show('prompt',machine.replay?'レバー ON で次セットへ':'MAX BET → レバー ON で次セットへ');
   }
+  // Once a winning blackout has actually fired, the continuing V sequence
+  // no longer needs the other brakes. This is presentation only. Settlement
+  // still owns the AT transition, even if it arrives after the victory voice.
+  function afterDark(dark,last,set){
+    const speed=rate(),remaining=dark.audioEnd==null?Harakiri.blackoutMS/speed:
+      Math.max(0,(dark.audioEnd-audio.currentTime)*1000);
+    stageDelay(()=>{
+      if(cinema.shot!==dark)return;
+      release({k:'award',harakiri:'win',promote:true,promo:true,drive:false,
+        set,games:null,last,count:last+1,pendingWin:true,position:dark.position});
+    },remaining*speed);
+  }
+  function finishWin(){
+    const f=cinema.shot;
+    if(!f?.pendingWin)return false;
+    f.pendingWin=false;
+    ready(f);
+    return true;
+  }
   function elapsed(f,ms){
     if(whole){
-      const origin=f.game===1?0:marks[f.idx];
-      return Math.max(0,(audio.currentTime-start)*1000-origin);
+      return Math.max(0,(audio.currentTime-start)*1000-origin(f.game));
     }
     if(f.voice&&!f.jump&&rate()===1&&CabinetSound.active.has(f.voice))
       return Math.max(0,(audio.currentTime-f.at)*1000+(f.lead||0));
@@ -8397,15 +8449,15 @@ const Promote=(()=>{
       return !still?t:t< -leadIn?-leadIn-50:t<0?-2000:t<3180?2010:5780;
     }
     if(f.game===1)return !still?ms:ms<prismAt?930:2630;
-    const t=marks[f.idx]+ms;
+    const t=origin(2)+ms;
     if(!still)return t;
-    if(f.idx===8)return t<10530?7770:t<11770?11050:t<13600?12980:14450;
-    return [5950,6470,7080][f.n];
+    if(t<marks[8])return t<6280?5950:t<6740?6470:7080;
+    return t<10530?7770:t<11770?11050:t<13600?12980:14450;
   }
   function moving(f,ms,still){
     if(f.k==='award')return ms<duration(f)+(still?0:30000);
-    if(f.game===1&&still)return f.lampIndex!=='prism';
-    return f.idx===8?ms<marks[9]-marks[8]:!still&&ms<30000;
+    if(f.game===1)return still?f.lampIndex!=='prism':ms<30000;
+    return ms<marks[9]-origin(2);
   }
   function lights(f,m){
     const waiting=!f?.promote||f.k==='award'||f.game===1&&f.lampIndex!=='prism';
@@ -8414,7 +8466,7 @@ const Promote=(()=>{
   function sync(f,t){
     const win=f.k==='award',rainbow=f.game===1&&t>=prismAt;
     const look=win?'win':f.game===1?rainbow?'prism':'flight':
-      f.n!==3?t<5270&&f.order?'release':'gold':t<10320?'impact':t<13600?'title':'tunnel';
+      t<marks[8]?t<5270&&f.order?'release':'gold':t<10320?'impact':t<13600?'title':'tunnel';
     if(deck.dataset.promote!==look)deck.dataset.promote=look;
     Harakiri.rim(win&&t< -leadIn?'black':win&&t<3000?'fire':'gold');
     if(f.lampIndex!==look){f.lampIndex=look;lights(f,machine)}
@@ -8425,20 +8477,18 @@ const Promote=(()=>{
       if(el.style.getPropertyValue('--prism')!==bulb)el.style.setProperty('--prism',bulb);
     });
   }
-  function enter(details,game,n){
-    const f={...details,k:'promote',promote:true,game,n,idx:1+(game-1)*4+n};
+  function enter(details,game){
+    const f={...details,k:'promote',promote:true,game,n:0,idx:game===1?1:5};
     cinema.run(f);
     sound(f);
+    return f;
   }
   function updateStops(f,n,details){
-    if(f.game===2){enter({...f,...details},2,n);return}
-    // Preserve the original clock, lamps and audio across all stops and BET.
-    Object.assign(f,details,{n,idx:1+n});
-    if(n===3){
-      f.settledAt=cinema.time;
-      if(f.redraw)f.redraw();
-      if(f.get&&!whole&&audible())CabinetSound.play('rGet',0,.192);
-    }
+    Object.assign(f,details,{n,idx:(f.game===1?1:5)+n});
+    if(n!==3)return;
+    f.settledAt=origin(f.game)+cinema.time;
+    if(f.redraw)f.redraw();
+    if(f.get&&(!whole||bed?.game===f.game)&&audible())CabinetSound.play('rGet',0,.192);
   }
   function spin(m,next,order){
     if(!rate())return false;
@@ -8448,32 +8498,34 @@ const Promote=(()=>{
         return RushStage.spin(m,next,order,false,'wingGold');
       return false;
     }
-    // Reuse the red-seven reticle, but let the recording own the button audio.
+    // The underlying draw stays attached to the spin beyond the last frame.
     RushStage.spin(m,next,order,true);
-    enter({order,set:m.set,last:Rejoin.previous(m),earned:m.earned},game,0);
+    const card=enter({order,set:m.set,last:Rejoin.previous(m),earned:m.earned},game);
+    live.set(next,card);
+    if(game===2){
+      sceneTimer=setTimeout(()=>{
+        if(cinema.shot!==card)return;
+        hideBurst();RushStage.solarEntry();promptLine();
+      },(marks[9]-origin(2))/rate());
+    }
     return true;
   }
   function brake(i,rest,next){
-    const f=cinema.shot;
-    if(f?.k!=='promote'||f.n===3)return false;
-    RushStage.stop(i,rest,next.missed,f.game!==1);
+    const f=active(next);
+    if(!f||f.n===3)return false;
+    RushStage.stop(i,rest,next.missed);
     if(!nav.hidden)indicate();
     if(rest)updateStops(f,3-rest,{missed:next.missed});
     return true;
   }
   function result(f,m,old){
+    live.delete(m);
     if(f.game===1)second.set(m,m.s.g);
+    else battle.set(m,m.s.g);
     updateStops(f,3,{earned:m.earned,get:hasGet(m),missed:m.missed,extra:m.event,
       over:Math.floor(m.earned/1000)>Math.floor(old.earned/1000)});
-    if(f.game===2){
-      battle.set(m,m.s.g);
-      if(!task&&!m.missed)show('prompt','PUSH で短縮　｜　MAX BET で次へ');
-      const card=cinema.shot;
-      sceneTimer=setTimeout(()=>{
-        if(cinema.shot!==card)return;
-        hideBurst();RushStage.solarEntry();promptLine();
-      },delay()/rate());
-    }
+    if(f.game===2&&cinema.shot===f&&!task&&!m.missed)
+      show('prompt','PUSH で短縮　｜　MAX BET で次へ');
   }
   function skip(){
     if(demo.active||!keep())return false;
@@ -8505,13 +8557,13 @@ const Promote=(()=>{
     indicate();
     const entry=game===3;
     RushStage.spin(m,{event:'',role:order?2:0,s:m.s},order,!entry||whole,entry?'wingGold':null);
-    const f={game,order,guide:order?new api.PressOrder(order):null,set:4,last:2,earned};
+    const f={game,leverAt:performance.now(),order,guide:order?new api.PressOrder(order):null,set:4,last:2,earned};
     show('prompt',order?'押し順　中 → 左 → 右':'自由停止　｜　自動でも進みます');
     if(entry)arm({...f,idx:10,n:0});
-    else{enter(f,game,0);arm(cinema.shot)}
+    else arm(enter(f,game));
   }
-  // The first 3 stops never seek the V flight. The continuous stereo take is
-  // the master clock until a player changes a lever or the red-seven timing.
+  // Preview controls share absolute deadlines with the movie. Earlier
+  // button presses leave all remaining deadlines and the soundtrack intact.
   function arm(f){
     const idx=f.idx,lever=idx===0||idx===4||idx===9;
     const deadline=marks[idx+1],session=demo.timers;
@@ -8522,11 +8574,14 @@ const Promote=(()=>{
     function advance(manual,i){
       if(!current())return;
       clearTimeout(timer);
-      if(manual&&whole&&(lever||f.game!==1))stopAudio();
+      if(manual&&whole){
+        if(lever)stopAudio();
+        else if(f.game>=2)interactive(f.game,f.order);
+      }
       demo.pull=demo.brake=null;
       if(idx===8){
         finishFilm();demoHUD(19,f.earned);Harakiri.lights(3);RushStage.solarEntry();
-        arm({idx:9,earned:f.earned});return;
+        arm({idx:9,earned:f.earned,leverAt:performance.now()});return;
       }
       if(lever){
         pullDemo(idx===0?1:idx===4?2:3,idx===0?0:f.earned);return;
@@ -8538,7 +8593,7 @@ const Promote=(()=>{
       const row=missed?ReelController.miss:f.game===1?[20,15,10]:f.game===2?[5,13,2]:[15,18,16];
       belts[i].stop(row[i],!reduced.matches);
       all('#guideOrder b')[i].classList.add('off');indicate();
-      RushStage.stop(i,3-n,missed,whole||f.game===2);
+      RushStage.stop(i,3-n,missed,whole&&!manual&&bed?.game!==f.game);
       if(missed||n===3)nav.hidden=true;
       if(n===3)RushStage.settle();
       const get=n===3&&!!f.guide&&!missed,earned=f.earned+(get?15:0);
@@ -8555,7 +8610,11 @@ const Promote=(()=>{
         updateStops(f,n,{missed,get,earned});arm(cinema.shot);
       }
     }
-    const remaining=()=>deadline-(audio.currentTime-start)*1000;
+    const remaining=()=>{
+      if(whole)return deadline-(audio.currentTime-start)*1000;
+      if(!idx)return duration(f)-cinema.time;
+      return deadline-(idx===9?marks[9]:origin(f.game))-(performance.now()-f.leverAt);
+    };
     function tick(){
       if(!current())return;
       if(whole&&remaining()>12){timer=demoAfter(Math.min(180,remaining()),tick);return}
@@ -8567,7 +8626,7 @@ const Promote=(()=>{
       $('push').disabled=idx!==0||!!f.jump;
       show('prompt','レバー ON　｜　自動でも進みます');
     }else if(idx!==8)demo.brake=i=>{if(!stops[i].disabled)advance(true,i)};
-    timer=demoAfter(whole?Math.max(0,remaining()):idx?deadline-marks[idx]:duration(f),tick);
+    timer=demoAfter(Math.max(0,remaining()),tick);
   }
   function preview(){
     const id=demo.timers;
@@ -8577,7 +8636,7 @@ const Promote=(()=>{
     const ready=load();
     if(ready)ready.then(launch);else launch();
   }
-  return {eligible,delay,keep,duration,spin,brake,result,skip,preview,victory,unmute,
+  return {eligible,active,afterDark,finishWin,delay,keep,duration,spin,brake,result,skip,preview,victory,unmute,
     load,stopAudio,elapsed,moving,frameTime,lights,sync,marks,prismAt,
     get source(){return node},get whole(){return whole},get ducked(){return !!node}};
 })();
