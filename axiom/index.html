@@ -5417,11 +5417,11 @@ const cinema=(()=>{
     const size=Math.min(1,h/335);
     c.save();
     c.globalAlpha=enter*(1-exit);
-    c.translate(965,h*.924+21*(1-enter));
+    c.translate(500,h/2+21*(1-enter));
     c.scale(size,size);
     c.rotate(-.045);
-    title('15',-280,-56,138,gold,151,0);
-    title('GET!!',-100,-40,78,chrome,177,0);
+    title('15',-90,-10,138,gold,151,0);
+    title('GET!!',90,6,78,chrome,177,0);
     c.restore();
   }
   // Inside the LCD compositor. The reference is a timing sheet, not a movie texture.
