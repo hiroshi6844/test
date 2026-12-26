@@ -4510,7 +4510,8 @@ function syncMusic(){
   // contain a future blackout position while the player is still spinning.
   if(judging&&(demo.active?demo.key==='nova':machine.set+1===machine.p.upperSet))Promote.load();
   const fork=cinema.shot?.split;
-  if(judging&&!muted&&audio&&machine&&BranchScene.upper(machine)&&$('rushEffects').checked)BranchScene.load();
+  const direct50=machine?.grant?.games<100;
+  if((direct50||judging&&machine&&BranchScene.upper(machine))&&!muted&&audio&&$('rushEffects').checked)BranchScene.load();
   const dark=judging&&(fork||cinema.shot?.harakiri==='black'||cinema.shot?.pendingWin);
   // Settlement can arrive while the blackout is still audible.
   RushMusic.gate(judging||fork||Promote.ducked||Rejoin.ducked||DriveSound.ducked||CabinetSound.blackoutEnd()!==null?0:1);
@@ -4825,7 +4826,7 @@ function clearScene(keepStandby=false,lever=false){
   // Let the second promotion lever crossfade the old three-V source
   // with the new audio once the draw has determined the guide.
   if(!lever||!Promote.joining())Promote.stopAudio();
-  Rejoin.stopAudio();DriveSound.stop();BranchScene.stop();
+  Rejoin.stopAudio();DriveSound.stop(lever);BranchScene.stop();
   RBScreen.hide();RushStage.clear();NormalScreen.clear();lightReset();reels.forEach(r=>r.classList.remove('locked'));
   if(!keepStandby||cinema.shot?.k!=='standby')hideBurst();
   $('telemetry').hidden=true;$('guideOrder').hidden=true;
@@ -9008,6 +9009,10 @@ const DriveSound=(()=>{
     freeze:12556,crack1:14005,crack2:14688,win:15244,
     refreeze:24733,hit1:26182,hit2:26736,end:27274,tail:36690
   });
+  // The 50–99G grant never goes to pursuit. In IMG_2116 the same call
+  // and sweep run until 42.7 s without a single recorded reel stop.
+  const fifty={start:30380,end:42680,brake:43328,brakeEnd:43510};
+  const shortGrant=f=>f.k==='grant'&&(f.target??f.games)<100;
   const keys=Object.keys(cuts);
   const next=k=>cuts[keys[keys.indexOf(k)+1]];
   const usable=()=>audio&&!muted&&!document.hidden&&!$('play').hidden&&!$('soundDesk').open&&
@@ -9028,14 +9033,15 @@ const DriveSound=(()=>{
     if(v)RushMusic.gate(0);
     else if(!inChallenge()&&CabinetSound.blackoutEnd()===null)RushMusic.gate(1,.36);
   }
-  function release(){
+  function release(seconds=.009){
     ++epoch;
     if(!source)return;
     const t=audio.currentTime;
+    const current=fade.value;
     fade.cancelScheduledValues(t);
-    fade.setValueAtTime(fade.value,t);
-    fade.linearRampToValueAtTime(0,t+.009);
-    source.stop(t+.011);
+    fade.setValueAtTime(current,t);
+    fade.linearRampToValueAtTime(0,t+seconds);
+    source.stop(t+seconds+.002);
     source=null;
   }
   const accents=new Set();
@@ -9050,31 +9056,72 @@ const DriveSound=(()=>{
     accents.add(src);
     src.onended=()=>{accents.delete(src);src.disconnect();level.disconnect()};
   }
-  function stop(){
+  // A later, isolated low hit from the same recording. Cut off the
+  // previous brake on rapid input without touching the continuous call.
+  let brake;
+  function endBrake(){
+    if(!brake)return;
+    const {src,tail}=brake,t=src.context.currentTime;
+    tail.gain.setValueAtTime(1,t);
+    tail.gain.linearRampToValueAtTime(0,t+.012);
+    src.stop(t+.014);brake=null;
+  }
+  function press50(){
+    if(!usable())return;
+    const take=BranchScene.buffer;
+    if(!take){CabinetSound.play('rBrake');return}
+    endBrake();
+    const src=audio.createBufferSource(),level=audio.createGain(),tail=audio.createGain();
+    const t=audio.currentTime,dt=(fifty.brakeEnd-fifty.brake)/1000;
+    brake={src,tail};
+    src.buffer=take;
+    level.gain.setValueAtTime(0,t);
+    level.gain.linearRampToValueAtTime(1,t+.004);
+    level.gain.setValueAtTime(1,t+dt-.04);
+    level.gain.linearRampToValueAtTime(0,t+dt);
+    src.connect(level).connect(tail).connect(CabinetSound.bus());
+    src.onended=()=>{
+      if(brake?.src===src)brake=null;
+      src.disconnect();level.disconnect();tail.disconnect();
+    };
+    src.start(t,fifty.brake/1000,dt);
+  }
+  function stop(lever=false){
+    endBrake();
     for(const src of accents)src.stop();
     accents.clear();
-    release();track=false;part='';
+    release(lever&&part==='fifty' ? .095 : .009);track=false;part='';
     if(ducked)quiet(false);
   }
-  // One uncut stereo take for hands-off replay. When the player takes over,
-  // each button instead plays only its own interval. Keep the same RUSH node
-  // running behind a closed gate until the DRIVE ends or we leave the scene.
+  // Preview and 50G each use a continuous take. The 100G and pursuit
+  // scenes retain their original per-button timing.
   function play(key,whole=false,offset=0,split=false){
     if(!usable()||track)return;
-    release();
+    const short=key==='fifty';
+    if(short&&ducked)quiet(false); // cancel the old return on PUSH
+    release(short ? .055 : .009);
     const id=epoch,rate=demo.active?1:speedFactor();
     const quick=!whole&&(rate>=5||reduced.matches);
-    const final=whole||key==='end';
+    const final=short||whole||key==='end';
     track=whole;part=key;started=audio.currentTime;
     quiet(true);
     function begin(){
       if(id!==epoch)return;
-      if(!buffer||!usable()){stop();return}
-      let from=cuts[key]+offset,until=whole?buffer.duration*1000:next(key);
-      if(split){
+      const take=(short||split)?BranchScene.buffer:buffer;
+      if(!take||!usable()){stop();return}
+      let from,until;
+      if(short){
+        from=fifty.start+offset;
+        until=fifty.end;
+        if(quick)from=fifty.start+9960;
+        if(until-from<60){stop();return}
+      }else if(split){
         const i=10+keys.indexOf(key);
         from=BranchScene.times[i]+offset;
         until=BranchScene.times[i+1];
+      }else{
+        from=cuts[key]+offset;
+        until=whole?buffer.duration*1000:next(key);
       }
       if(quick&&!offset){
         if(key==='title')from=7440;
@@ -9089,11 +9136,13 @@ const DriveSound=(()=>{
       started=t;
       const src=audio.createBufferSource(),gain=audio.createGain();
       source=src;fade=gain.gain;
-      src.buffer=split?BranchScene.buffer:buffer;src.playbackRate.value=speed;
+      src.buffer=take;src.playbackRate.value=speed;
       const duration=(until-from)/1000,finish=t+duration/speed;
+      const tail=short ? Math.min(quick ? .19 : .78,duration/(speed*3)) : Math.min(.025,duration/(speed*4));
+      const attack=short ? Math.min(offset||quick ? .045 : .009,duration/(speed*4)) : .003;
       fade.setValueAtTime(0,t);
-      fade.linearRampToValueAtTime(1,t+.003);
-      fade.setValueAtTime(1,finish-Math.min(.025,duration/(speed*4)));
+      fade.linearRampToValueAtTime(1,t+attack);
+      fade.setValueAtTime(1,finish-tail);
       fade.linearRampToValueAtTime(0,finish);
       src.connect(gain).connect(CabinetSound.bus());
       src.onended=()=>{
@@ -9103,15 +9152,25 @@ const DriveSound=(()=>{
         if(final){quiet(false);track=false}
       };
       src.start(t,from/1000,duration);
+      if(short){
+        // Return the running song under the fading tail, even with no
+        // further input. Ignore a cold decode from an earlier spin.
+        const handoff=()=>{
+          if(source===src&&id===epoch)RushMusic.crossfade(finish,tail*1.5);
+        };
+        queueMicrotask(()=>Promise.resolve(RushMusic.pending).then(handoff,()=>{}));
+      }
     }
-    if(buffer)begin();
+    if(short&&!BranchScene.buffer)BranchScene.load().then(begin);
+    else if(short||split||buffer)begin();
     else {load();loading.then(begin)}
   }
   function elapsed(){
     return track?(source?Math.max(0,(audio.currentTime-started)*1000):0):null;
   }
   function seek(f){
-    if(f.k==='grant')play('stop3');
+    if(shortGrant(f))play('fifty',false,10280);
+    else if(f.k==='grant')play('stop3');
     else if(f.games)play('win',false,6650);
     else play('end',false,1046);
   }
@@ -9130,6 +9189,11 @@ const DriveSound=(()=>{
     }
     const f=cinema.shot;
     if(!f?.key||!Object.hasOwn(cuts,f.key)||f.skip||reduced.matches||speedFactor()>=5)return;
+    if(shortGrant(f)){
+      const elapsed=cinema.time+(f.offset||0);
+      if(elapsed<fifty.end-fifty.start-100)play('fifty',false,elapsed);
+      return;
+    }
     if(f.k==='grant'&&!f.n){
       play('title',false,0,f.splitDrive&&!!BranchScene.buffer);
       cinema.run({...f,lamp:null});
@@ -9150,7 +9214,7 @@ const DriveSound=(()=>{
     }else{el.innerHTML=icon(muted?'off':'sound');el.title=muted?'ミュート解除':'ミュート'}
     el.setAttribute('aria-label',el.title);
   }
-  return {play,stop,accent,seek,cuts,next,load,unmute,elapsed,handoff,label,
+  return {play,stop,accent,shortGrant,press50,seek,cuts,next,load,unmute,elapsed,handoff,label,
     get buffer(){return buffer},get source(){return source},get part(){return part},
     get ducked(){return ducked},get track(){return track}};
 })();
@@ -9413,7 +9477,8 @@ const DriveScene=(()=>{
     const first=d.kind==='grant';
     const f=first?{k:'grant',target:d.games,viaV:d.viaV,splitDrive:d.splitDrive}:{k:'chain',base:d.total-d.games};
     const key=first?'title':glassKey(f.base,0);
-    if(d.splitDrive&&rate()===1&&!reduced.matches&&BranchScene.buffer)DriveSound.play('title',false,0,true);
+    if(DriveSound.shortGrant(f))DriveSound.play('fifty');
+    else if(d.splitDrive&&rate()===1&&!reduced.matches&&BranchScene.buffer)DriveSound.play('title',false,0,true);
     else DriveSound.play(key);
     cinema.run({...f,key,n:0});
     if(order&&$('rushEffects').checked)cue('rNav');
@@ -9432,7 +9497,8 @@ const DriveScene=(()=>{
       // Let the call and the roll finish even when all three buttons are
       // pressed immediately. PUSH and the next lever still work at once.
       f.n=n;
-      if(cinema.time<opening.face&&!reduced.matches&&rate()<5)DriveSound.accent(grantKeys[n]);
+      if(DriveSound.shortGrant(f))DriveSound.press50();
+      else if(cinema.time<opening.face&&!reduced.matches&&rate()<5)DriveSound.accent(grantKeys[n]);
       else DriveSound.play(grantKeys[n],false,0,n<3&&f.splitDrive&&rate()===1&&!reduced.matches&&!!BranchScene.buffer);
     }else if(n<3){
       const key=glassKey(f.base,n);
