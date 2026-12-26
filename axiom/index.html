@@ -5229,7 +5229,7 @@ $('lower').onclick=lightTest;
 // LCD compositor. All coordinates are relative to a 1000-unit glass. The time
 // passed to each shot is local, independent of the game clock and its RNG.
 const cinema=(()=>{
-  const canvas=$('film'),c=canvas.getContext('2d',{alpha:false});
+  const canvas=$('film'),c=canvas.getContext('2d',{alpha:true});
   const plates=Object.fromEntries(['pilot','dragon','strike','falcon'].map(n=>[n,document.querySelector('.scene.'+n)]));
   const TWO=Math.PI*2,limit=v=>Math.max(0,Math.min(v,1)),ease=v=>1-(1-limit(v))**3;
   const gold=['#fffddd','#fff263','#ff9512','#fffdd0','#592008','#ff9d00','#ffdf21','#fffb9f'];
@@ -5407,38 +5407,22 @@ const cinema=(()=>{
       aura(x,h*.5,98,h*.69,'#ffd477');star(x,h*.38,20);
     }
   }
-  function fifteen(t){
-    const s=Math.min(1300,t),z=1+.62*Math.pow(1-limit((s-86)/250),3);
-    // Keep the reward free of character art, including on the last spin.
-    back('#14031f');warp(s,'#8d002f');
-    if(s<174){
-      const x=500+(RushStage.lastStop-1)*(innerWidth<=600?276:242);
-      streak(x-120,0,x+85,h,28,'#ff0830');streak(x+120,0,x-85,h,28,'#ef1541');
-      aura(x,h*.64,100+s*4,85+s*1.8,'#ff9630');
-      aura(500,h*.54,680,17+s*.67,'#fffbe5');
-    }
-    if(s<100)return;
-    // Pink and green prismatic shards, strongest through the first half-second.
-    for(let i=0;i<81;i++){
-      const a=i*2.4,r=(s-50)*(.34+.084*(i%12)),x=500+r*Math.cos(a),y=h*.5+r*.57*Math.sin(a);
-      if(x< -50||x>1050||y< -50||y>h+50)continue;
-      const w=(i%13+6)*1.56;
-      c.save();c.translate(x,y);c.rotate(a+s*.008);
-      c.fillStyle=i%7===0?'#99ff70':i%4===0?'#fff5ff':'#f72e81';
-      c.beginPath();c.moveTo(-w,-w);c.lineTo(.7*w,-.44*w);c.lineTo(w,w);c.lineTo(-w*.43,w*.83);c.fill();
-      c.fillStyle='#fff7';c.beginPath();c.moveTo(-w,-w);c.lineTo(w,w);c.lineTo(-w*.43,w*.83);c.fill();c.restore();
-    }
+  // Only the lettering lives on this canvas. The original video continues
+  // underneath, without a second decoder, a still image or a full-screen flash.
+  function fifteen(f,t){
+    c.clearRect(0,0,1000,h);
+    if(t<100)return;
+    const enter=ease((t-100)/180);
+    const exit=demo.active?0:limit((t-(f.follow?1045:1205))/275);
+    const size=Math.min(1,h/335);
     c.save();
-    const fly=demo.active?0:Math.pow(limit((t-(current.follow?1045:1205))/275),3)*980;
-    c.translate(500+fly,h*.55);c.scale(z,z);c.rotate(-.032);
-    streak(-600,h*.18,560,h*.18,45,'#e70134');
-    title('15',-207,0,h*.735,red,365,0);
-    title('GET!!',167,h*.128,h*.386,red,421,0);
+    c.globalAlpha=enter*(1-exit);
+    c.translate(965,h*.924+21*(1-enter));
+    c.scale(size,size);
+    c.rotate(-.045);
+    title('15',-280,-56,138,gold,151,0);
+    title('GET!!',-100,-40,78,chrome,177,0);
     c.restore();
-    if(s<960){
-      const x=-160+1.6*s;
-      aura(x,h*.56,103,h*.5,'#ff499b');star(x,h*.44,31);
-    }
   }
   // Inside the LCD compositor. The reference is a timing sheet, not a movie texture.
 function rimAt(f,t){
@@ -7369,6 +7353,7 @@ function branchFrame(f,t){
       return;
     }
     const {k,a,b,d,n=0}=f,mid=h*.5;
+    if(f.battle&&k==='get'){fifteen(f,t);return}
     back();
     if(k==='hara'){heroFrame(n,t);return}
     if(f.split){branchFrame(f,t);return}
@@ -7376,7 +7361,7 @@ function branchFrame(f,t){
     if(f.promote){promoteFrame(f,t);return}
     if(f.rejoin){rejoinFrame(f,t);return}
     if(f.harakiri){challengeFrame(f,t);return}
-    if(f.battle){if(k==='entry')launch(f,t);else fifteen(t);return}
+    if(f.battle&&k==='entry'){launch(f,t);return}
     if(k==='cue'||k==='duel'||k==='aim'){
       const foe=k==='duel',aim=k==='aim';
       art(['dragon','pilot','strike'][n],n===1?'contrast(1.25)':'');
@@ -7892,7 +7877,7 @@ window.addEventListener('load',()=>{
 const RushStage=(()=>{
   const screen=$('space'),layer=$('battle'),hud=$('rushHUD'),row=$('targetRow'),
     glass=$('sortie'),c=glass.getContext('2d'),movie=$('orbitMovie');
-  let run=null,raf=0,t0=0,last=0,style=0,upper=false,film='',lastStop=1;
+  let run=null,raf=0,t0=0,last=0,style=0,upper=false,film='',finalPayout=false;
   const active=m=>m.state===5||m.state===6;
   const controls=m=>active(m)||m.state===7||m.state===api.WAIT;
   const remaining=m=>m.opening&&!run?'??':run&&run.from===m.s.g?Math.max(0,m.left-1):m.left;
@@ -7960,10 +7945,13 @@ const RushStage=(()=>{
     clear();cancelAnimationFrame(raf);raf=0;
     layer.hidden=hud.hidden=true;
     delete deck.dataset.battle;delete screen.dataset.battle;
-    film='';t0=0;
+    film='';finalPayout=false;t0=0;
   }
   function sync(m){
     if(!active(m)){
+      // Settlement precedes reveal(). Keep the live decoder through the
+      // final 15, but never hold it for a miss or a skipped presentation.
+      if(m.state===api.WAIT&&rate()&&(finalPayout||(run?.lastG&&hasGet(m))))return;
       if(!layer.hidden)hide(!m.set);
       return;
     }
@@ -7984,6 +7972,7 @@ const RushStage=(()=>{
     if(!raf||still())render(performance.now());
   }
   function playFilm(f){
+    if(finalPayout)hide(false);
     if(!f&&!run)delete deck.dataset.volley;
     film=f?.battle?f.k:'';
     if(film)screen.dataset.finish=film;else delete screen.dataset.finish;
@@ -7995,6 +7984,15 @@ const RushStage=(()=>{
       if(f.grantOnly)sound('rPlus');
       else stageDelay(()=>{if(cinema.shot===f)sound('rPlus')},grantMS);
     }else{
+      // Clear the last brake and LAST overlays before showing the text.
+      c.clearRect(0,0,glass.width,glass.height);
+      overlayDirty=false;
+      if(f.follow?.k==='standby'){
+        finalPayout=true;
+        layer.hidden=false;
+        hud.hidden=true;
+        deck.dataset.battle=screen.dataset.battle=upper?'solar':'jade';
+      }
       // The payout is a separate event. None of its recording is used for a stop.
       if($('rushEffects').checked)CabinetSound.play('rGet',0,.192);
       deck.dataset.volley='get';
@@ -8003,7 +8001,10 @@ const RushStage=(()=>{
         stageDelay(()=>{
           if(cinema.shot!==f)return;
           delete screen.dataset.finish;
-          if(f.follow.k==='standby')Harakiri.readyCue();else cue('prize');
+          if(f.follow.k==='standby'){
+            hide(false);
+            Harakiri.readyCue();
+          }else cue('prize');
         },1320);
       }
     }
@@ -8032,7 +8033,6 @@ const RushStage=(()=>{
     const lastG=m.left===1;
     const icon=iconOverride||(!promotion&&(next.s.g+Math.floor(next.s.g/3)+m.set)%2?'wingGold':'seven');
     run={from:m.s.g,start:performance.now(),notice,lastG,order,hits:[],solar:iconOverride==='wingGold'};
-    lastStop=1;
     style=(style+1+(next.s.g%3))%4;
     sync(m);
     if(order){
@@ -8049,7 +8049,6 @@ const RushStage=(()=>{
   function stop(i,rest,missed=false,promotion=false){
     // No guide or a DRIVE cut-in still uses the RUSH buttons.
     if(!run&&!(demo.active?['drive','link','nova'].includes(demo.key):controls(machine)))return false;
-    lastStop=i;
     if(run){
       run.hits.push({i,time:performance.now()});
       if(still())render(performance.now());
@@ -8309,7 +8308,7 @@ const RushStage=(()=>{
     render(performance.now());
   });
   reduced.addEventListener('change',()=>render(performance.now()));
-  return {painter,get lastStop(){return lastStop},solarEntry,remaining,active,controls,entry,introMS,grantMS,intro,unmute,clear,hide,sync,spin,stop,settle,delay,
+  return {painter,solarEntry,remaining,active,controls,entry,introMS,grantMS,intro,unmute,clear,hide,sync,spin,stop,settle,delay,
     film(f){const result=playFilm(f);render(performance.now());return result}};
 })();
 
