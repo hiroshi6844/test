@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#120509">
+<link rel="icon" href="assets/crest.svg">
+<title>激闘！青春応援団</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="cab">
+ <header>
+  <button data-cmd="menu" aria-label="メニュー"><svg viewBox="0 0 24 24"><path d="M2 5H22M2 12H22M2 19H22"/></svg></button>
+  <button data-cmd="sound" aria-label="音量"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path id="waves" d="M16 8Q20 12 16 16M19 4Q27 12 19 20"/></svg></button>
+  <div class="wings"><div></div><b></b><div></div></div>
+  <button data-cmd="stats" aria-label="データ"><svg viewBox="0 0 24 24"><path d="M2 3V22H23M6 18V12M12 18V5M18 18V9"/></svg></button>
+  <button data-cmd="auto" id="auto">AUTO</button>
+ </header>
+ <div id="screen">
+  <div id="scene"></div><div id="cut"></div><canvas id="fx" width="1000" height="400"></canvas>
+  <img id="logo" src="assets/logo.png" alt="激闘！青春応援団">
+  <div id="stage"></div><div id="extra"></div><div id="shout"></div>
+  <div id="sub"></div><div id="nav"></div><div id="debug"></div>
+ </div>
+ <div id="status">
+  <div><span>GAME</span><strong id="game">000</strong> G</div>
+  <b id="phase">通常時</b>
+  <div><span id="atLabel">AT</span><strong id="hits">00</strong><span id="unit">回</span></div>
+ </div>
+ <section id="bank"><aside></aside><div id="window"><canvas id="reels" width="1200" height="576"></canvas></div><aside></aside></section>
+ <div id="meter"><div>CREDIT <strong id="credit">1000</strong></div><b id="guide">MAX BET を押せ！</b><div>PAY OUT <strong id="pay">00</strong></div></div>
+ <div id="deck">
+  <div id="side"><button data-cmd="bet" id="bet">MAX<br>BET</button><button id="lever" data-cmd="lever" aria-label="レバー"><i></i></button></div>
+  <button class="stop" data-cmd="0" aria-label="左停止"></button><button class="stop" data-cmd="1" aria-label="中停止"></button><button class="stop" data-cmd="2" aria-label="右停止"></button>
+  <button data-cmd="push" id="push">PUSH</button>
+ </div>
+</div>
+<dialog id="panel"><header><button id="back">‹</button><b id="heading"></b><button id="close">×</button></header><article></article></dialog>
+<script src="js/reelController.js"></script>
+<script src="js/gameEngine.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+<script src="js/menu.js"></script>
+</body></html>
